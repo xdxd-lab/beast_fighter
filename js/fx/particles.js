@@ -1,5 +1,5 @@
 /**
- * Beast Brawl — canvas particle system for the battle stage.
+ * Beast Fighter — canvas particle system for the battle stage.
  *
  * One <canvas> layered over the stage, drawn in the same 1000×520 coordinate space as the
  * effect SVGs. Glows use pre-rendered radial sprites drawn with additive blending

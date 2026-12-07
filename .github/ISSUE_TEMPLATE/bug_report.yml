@@ -1,0 +1,53 @@
+name: 錯誤回報
+description: 回報遊戲或文件中的錯誤
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感謝回報。本專案不接受外部程式碼貢獻，請只描述問題，不要附上修正程式碼。安全性問題請改依 SECURITY.md 私下回報。
+  - type: textarea
+    id: what
+    attributes:
+      label: 發生了什麼
+      description: 實際看到的情況，以及你預期的結果。
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 重現步驟
+      description: 盡量附上完整網址（包含 `?seed=` 等參數）、角色、場景與按下的指令。
+      placeholder: |
+        1. 開啟 …
+        2. 選擇 …
+        3. 看到 …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 遊戲版本
+      description: 頁尾顯示的版本號，例如 v10.5.0。
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: 瀏覽器與裝置
+      placeholder: 例如 Chrome 131 / macOS 15，或 Safari / iPhone 15
+    validations:
+      required: true
+  - type: dropdown
+    id: art
+    attributes:
+      label: 畫面模式
+      options:
+        - 3D 美術（線上或本機 HTTP 伺服器）
+        - 經典畫面（file:// 或 ?art=classic）
+        - 不確定
+  - type: textarea
+    id: extra
+    attributes:
+      label: 截圖或 console 訊息
+      description: 選填。

@@ -44,7 +44,7 @@ test('a random match uses one draw over four equal intervals', () => {
 
 test('visible release label matches the declared build version', () => {
   const html = require('node:fs').readFileSync(require('node:path').resolve(__dirname, '../index.html'), 'utf8');
-  assert.ok(html.includes('Beast Brawl · v' + require('../package.json').version + '</span>'));
+  assert.ok(html.includes('Beast Fighter · v' + require('../package.json').version + '</span>'));
 });
 
 test('refreshed arena stills are native-sized WebP within the per-arena budget', () => {

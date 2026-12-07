@@ -1,6 +1,6 @@
 # 架構說明
 
-本文件說明 Beast Brawl V10 的模組分工、資料流與主要設計決策，供日後維護與擴充參考。
+本文件說明 Beast Fighter V10 的模組分工、資料流與主要設計決策，供日後維護與擴充參考。
 
 ## 設計原則
 
@@ -17,8 +17,13 @@ roster.js  ──┼─> engine.js ──┐
              │               ├─> main.js（控制器）
 sprites.js ──┤   audio.js ───┤
              │   particles.js┤
-             └   touch.js ───┘
+             │   touch.js ───┤
+release-art.js ─┐            │
+arenas.js ──────┼─> pilot.js ┘   （3D 預渲染美術，可回退到 sprites.js）
+intro-plans.js ─┘
 ```
+
+實際載入順序見 `index.html` 底部的 `<script>` 列表。
 
 每個檔案都是 IIFE，掛在全域命名空間 `window.BeastBrawl` 底下：
 
@@ -27,13 +32,17 @@ sprites.js ──┤   audio.js ───┤
 | `js/core/settings.js` | `BeastBrawl.Settings` | 設定存取、驗證、訂閱通知、`localStorage` 失敗時退回預設值 | — |
 | `js/data/roster.js` | `BeastBrawl.Roster` | 角色、技能、共用指令 | ✅ |
 | `js/core/engine.js` | `BeastBrawl.Engine` | 規則常數 `RULES`、回合順序、行動結算、狀態、勝負、CPU AI、`createRng` | ✅ |
-| `js/render/sprites.js` | `BeastBrawl.Sprites` | 角色 SVG、技能特效 SVG（1000×520 座標系） | — |
-| `js/audio/audio.js` | `BeastBrawl.Audio` | 合成器、音效、BGM 音序器、混音、離線渲染 | — |
+| `js/render/sprites.js` | `BeastBrawl.Sprites` | 經典畫面的角色 SVG、技能特效 SVG（1000×520 座標系） | — |
+| `js/render/release-art.js` | `BeastBrawl.ReleaseArt` | 3D 預渲染圖包的路徑與索引 | ✅ |
+| `js/render/arenas.js` | `BeastBrawl.Arenas` | 四座擂台的素材路徑、隨機抽選（不使用戰鬥亂數） | ✅ |
+| `js/render/intro-plans.js` | `BeastBrawl.Intros` | 三種開場運鏡的選擇 | ✅ |
+| `js/render/pilot.js` | `BeastBrawl.PilotArt` | 3D 美術載入、開場影片、招式圖層、MP3 音效樣本、失敗時回退經典畫面 | — |
+| `js/audio/audio.js` | `BeastBrawl.Audio` | 合成器、音效、BGM 音序器、混音、離線渲染、MP3 樣本播放 | — |
 | `js/fx/particles.js` | `BeastBrawl.Particles` | Canvas 粒子、自動品質調整 | — |
 | `js/fx/touch.js` | `BeastBrawl.TouchFeedback` | 觸控漣漪與多點編號 | — |
 | `js/main.js` | `BeastBrawl.Game`（唯讀） | 畫面切換、對戰演出、HUD、指令、對話框、鍵盤 | — |
 
-`roster.js` 與 `engine.js` 使用 UMD 包裝：瀏覽器掛在命名空間上，Node 透過 `module.exports` 輸出。
+`roster.js`、`engine.js` 與標示 ✅ 的 render 模組使用 UMD 包裝：瀏覽器掛在命名空間上，Node 透過 `module.exports` 輸出。
 
 ## 一個回合的資料流
 
@@ -54,7 +63,7 @@ resolveRound()
   └ checkEnd() → K.O. 演出 → showResult()
 ```
 
-`resolveAction` 會回傳純資料物件：`{ kind, hit, damage, absorbed, crit, mpGain, hpGain, shieldGain, shieldDecay, statuses }`。控制器不會自己算傷害。
+`resolveAction` 會回傳純資料物件：`{ kind, hit, damage, absorbed, crit, mpGain, hpGain, shieldGain, shieldDecay, chargeSpent, chargeBonus, statuses }`。控制器不會自己算傷害。
 
 ## BattleSession：戰鬥生命週期
 
@@ -79,8 +88,10 @@ resolveRound()
 
 | 層級 | 工具 | 涵蓋範圍 |
 | --- | --- | --- |
-| 單元 | `node --test tests/*.test.js` | 角色資料完整性、RNG、回合順序、傷害公式、被動、狀態、勝負、CPU AI、重播一致性、36 組對戰都能結束 |
+| 單元 | `node --test tests/*.test.js`（49 項） | 角色資料完整性、RNG、回合順序、傷害公式、被動、狀態、勝負、CPU AI、重播一致性、36 組對戰都能結束；擂台、開場運鏡、圖包索引與版本標示 |
 | 端到端 | `scripts/qa/smoke_test.py`（headless Chrome，透過 CDP 控制） | 選角、觀戰打到結算、純鍵盤對戰、中途重開、console 錯誤、390 px 版面 |
+| 端到端 | `pilot_view_test.py`、`arena_picker_test.py`、`select_detail_test.py`、`jelly_shields_test.py` | 3D 美術冷啟動與回退、右側角色朝向、場景選擇與懶載入、320–390 px 選角詳情、護盾數值 |
+| 素材 | `scripts/qa/render_assets.py` | 經本機 HTTP 伺服器重新產生 favicon PNG、分享預覽圖與 README 圖片 |
 | 音訊 | `scripts/qa/audio_check.py` | 離線渲染後量測 300 Hz 以上響度，輸出 WAV 試聽檔 |
 
 QA 腳本只用 Python 標準函式庫，內建一個最小的 CDP WebSocket client（`scripts/qa/cdp.py`）。這樣本機與 CI 都不需要安裝 Playwright 或 Node 套件。

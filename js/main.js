@@ -1,5 +1,5 @@
 /**
- * Beast Brawl — game controller.
+ * Beast Fighter — game controller.
  *
  * Owns the select screen, battle flow and presentation. Rules come from BeastBrawl.Engine;
  * this file only decides *how* an outcome is shown (poses, cut-ins, flashes, HUD, log).

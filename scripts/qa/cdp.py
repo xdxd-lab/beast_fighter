@@ -196,8 +196,10 @@ class Chrome:
         self.call('Emulation.setDeviceMetricsOverride', width=width, height=height,
                   deviceScaleFactor=dpr, mobile=mobile)
 
-    def screenshot(self, path, full=False):
-        params = {'format': 'png'}
+    def screenshot(self, path, full=False, fmt='png', quality=None):
+        params = {'format': fmt}
+        if quality is not None and fmt != 'png':
+            params['quality'] = quality
         if full:
             params['captureBeyondViewport'] = True
         data = self.call('Page.captureScreenshot', **params)['data']

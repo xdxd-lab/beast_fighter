@@ -1,5 +1,5 @@
 /**
- * Beast Brawl — roster data.
+ * Beast Fighter — roster data.
  *
  * Pure data: six fighters (stats, passive, three skills, two palettes each) plus the two
  * utility commands every fighter shares. Balance numbers live here and are consumed by
@@ -28,7 +28,7 @@
     {
       id: 'bear', name: '波洛', animal: '北極熊', job: '烈焰法師',
       hp: 104, mp: 118, atk: 12, def: 7, spd: 9,
-      passive: '極地爐心：HP 低於 50% 時，魔法與技能傷害 +12%。看起來最適合冰系近戰，偏偏專精火焰。',
+      passive: '極地爐心：HP 低於 50% 時，招式威力 +12%。看起來最適合冰系近戰，偏偏專精火焰。',
       skills: [
         { id: 'basic', name: '火星彈', cost: 0, desc: '小型遠程火彈，不消耗 MP', type: 'magic', power: 14, acc: 97, fx: 'ember' },
         { id: 's1', name: '反季節火球', cost: 15, desc: '高速火球，穿透大量防禦', type: 'magic', power: 28, acc: 95, fx: 'fireball' },
@@ -39,7 +39,7 @@
     {
       id: 'elephant', name: '坦波', animal: '大象', job: '遠擊砲手',
       hp: 138, mp: 78, atk: 13, def: 12, spd: 5,
-      passive: '長距校準：專屬技能（非普通攻擊）傷害 +8%。體型像坦克，卻堅持站遠處轟炸。',
+      passive: '長距校準：專屬技能（非普通攻擊）威力 +8%。體型像坦克，卻堅持站遠處轟炸。',
       skills: [
         { id: 'basic', name: '鼻砲水彈', cost: 0, desc: '用象鼻發射高壓水彈', type: 'magic', power: 15, acc: 97, fx: 'water' },
         { id: 's1', name: '耳翼暴風', cost: 16, desc: '搧出遠程暴風並降低速度', type: 'slow', power: 22, acc: 94, fx: 'wind' },
@@ -50,7 +50,7 @@
     {
       id: 'panda', name: '糰糰', animal: '熊貓', job: '疾影刺客',
       hp: 96, mp: 94, atk: 16, def: 6, spd: 18,
-      passive: '懶態瞬身：若本回合先行動，造成傷害 +12%。看起來最想躺平，真正開打卻是全隊最快。',
+      passive: '懶態瞬身：若本回合先行動，招式威力 +12%。看起來最想躺平，真正開打卻是全隊最快。',
       skills: [
         { id: 'basic', name: '竹葉瞬步', cost: 0, desc: '懶洋洋抬手，下一瞬間已完成近身打擊', type: 'damage', power: 16, acc: 98, fx: 'shadow' },
         { id: 's1', name: '竹影飛刃', cost: 14, desc: '高速旋轉竹葉，無視大量防禦', type: 'pierce', power: 24, acc: 96, fx: 'leaf' },
@@ -61,7 +61,7 @@
     {
       id: 'hummingbird', name: '啾槌', animal: '蜂鳥', job: '巨槌狂戰士',
       hp: 98, mp: 72, atk: 19, def: 5, spd: 13,
-      passive: '羽量暴怒：HP 低於 35% 時，所有攻擊傷害 +18%。明明輕到能停在花上，偏偏只愛揮超重武器。',
+      passive: '羽量暴怒：HP 低於 35% 時，所有攻擊威力 +18%。明明輕到能停在花上，偏偏只愛揮超重武器。',
       skills: [
         { id: 'basic', name: '小翼大槌', cost: 0, desc: '用比自己還大的戰槌敲擊', type: 'damage', power: 18, acc: 96, fx: 'hammer' },
         { id: 's1', name: '蜂鳴衝槌', cost: 15, desc: '高速振翅後帶著巨槌直線衝撞', type: 'damage', power: 27, acc: 94, crit: 0.22, fx: 'airhammer' },

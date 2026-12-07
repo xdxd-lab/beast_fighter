@@ -1,6 +1,6 @@
 # 音訊設計與混音
 
-Beast Brawl 的所有聲音都在執行時以 Web Audio API 合成（`js/audio/audio.js`）。不載入任何音檔，沒有下載成本，也沒有素材授權問題。
+Beast Fighter 的介面音、技能音、背景音樂與勝利音樂都在執行時以 Web Audio API 合成（`js/audio/audio.js`），不需要下載音檔。例外是 v10.1.0 起，使用 3D 美術時，波洛火球（施放、命中、部分與完全被擋）、璃璃兩種護盾和通用防禦改播 `assets/pilot/sfx/` 的 7 個 MP3 樣本，並沿用同一套靜音與音量設定；細節見 [SNOW-PILOT.md](SNOW-PILOT.md)。
 
 ## 訊號流程
 

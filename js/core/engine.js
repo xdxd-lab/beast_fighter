@@ -1,5 +1,5 @@
 /**
- * Beast Brawl — combat engine.
+ * Beast Fighter — combat engine.
  *
  * Pure, DOM-free rules: fighter creation, turn order, action resolution, status effects,
  * win detection and the CPU opponent. The presentation layer (js/main.js) asks the engine

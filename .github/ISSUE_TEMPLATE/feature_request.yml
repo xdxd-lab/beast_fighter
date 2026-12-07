@@ -1,0 +1,20 @@
+name: 功能建議
+description: 提出玩法、介面或無障礙方面的建議
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        本專案保留所有權利、不接受外部貢獻。請只描述想法，不要附上程式碼、美術或音效；是否採用由維護者決定。
+  - type: textarea
+    id: idea
+    attributes:
+      label: 建議內容
+      description: 想解決什麼問題，以及你希望的做法。
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: 補充說明
+      description: 選填。使用情境、參考畫面等。
