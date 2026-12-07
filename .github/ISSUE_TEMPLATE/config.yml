@@ -2,4 +2,4 @@ blank_issues_enabled: false
 contact_links:
   - name: 安全性問題
     url: https://github.com/xdxd-lab/beast_fighter/security/policy
-    about: 請依安全性政策私下回報，不要在公開 issue 揭露細節。
+    about: 請依安全性政策開一則「Security contact request」issue，不要在 issue 中揭露細節。

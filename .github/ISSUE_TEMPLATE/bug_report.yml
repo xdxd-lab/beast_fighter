@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        感謝回報。本專案不接受外部程式碼貢獻，請只描述問題，不要附上修正程式碼。安全性問題請改依 SECURITY.md 私下回報。
+        感謝回報。本專案不接受外部程式碼貢獻，請只描述問題，不要附上修正程式碼。安全性問題請依 SECURITY.md，標題寫「Security contact request」，不要附上細節。
   - type: textarea
     id: what
     attributes:
