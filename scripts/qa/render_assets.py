@@ -55,8 +55,10 @@ def start_battle(c, base, query, p1, p2):
     c.pump(1.6)  # let the ROUND / FIGHT banner clear
 
 
-def title_card(c, title_px, sub_px):
-    """Turns the battle stage into a full-bleed key visual with the product title on top."""
+def title_card(c, title_px, sub_px, top='5%'):
+    """Turns the battle stage into a full-bleed key visual with the product title on top.
+
+    `top` places the title block; keep it clear of signboards painted into the arena."""
     c.eval(f"""(() => {{
       const s = document.getElementById('stage');
       for (const sel of ['.topbar', '.hud', '.battle-bottom', '.site-footer', '#frameCallout'])
@@ -66,7 +68,7 @@ def title_card(c, title_px, sub_px):
       document.body.style.overflow = 'hidden';
       s.style.cssText += ';position:fixed;left:0;top:0;height:100vh;width:100vw;border-radius:0;border:0;margin:0;z-index:30';
       const t = document.createElement('div');
-      t.style.cssText = 'position:absolute;left:0;right:0;top:5%;z-index:40;text-align:center;' +
+      t.style.cssText = 'position:absolute;left:0;right:0;top:{top};z-index:40;text-align:center;' +
         'font:italic 1000 {title_px}px/0.95 "Arial Black",sans-serif;color:#f7f5ed;letter-spacing:-.02em;' +
         'text-shadow:0 5px 0 rgba(0,0,0,.35),0 0 28px rgba(8,12,24,.55)';
       t.innerHTML = 'BEAST <span style="color:#ffd45c">FIGHTER</span>' +
@@ -97,7 +99,8 @@ def main():
         # README banner: 1280×500 CSS px at 2× DPR.
         with Chrome(1280, 500, dpr=2) as c:
             start_battle(c, base, 'seed=11&arena=bamboo-theater', 2, 3)
-            title_card(c, 92, 26)
+            # Below the 竹影臺 signboard, over the painted screen, above the fighters.
+            title_card(c, 84, 24, top='25%')
             c.screenshot(os.path.join(DOCS, 'banner.jpg'), fmt='jpeg', quality=88)
 
         # README gameplay: the real UI, untouched, captured on frame 4/5 of a special move.

@@ -161,18 +161,18 @@
           <li>每回合雙方各選一個指令，依<strong>速度</strong>決定先後；「防禦」一定先發動。</li>
           <li>特殊技能消耗 MP；「凝神」回復 MP。</li>
           <li>護盾會先吸收傷害；防禦讓本回合承受的傷害降為 55%。</li>
-          <li>失衡的一方下回合無法行動；攻↓、速↓ 持續兩回合。</li>
+          <li>失衡的一方下回合無法行動；攻↓ 持續到下一回合結束；速↓ 生效時本回合順序已定，所以只影響下一回合的出手順序。</li>
         </ul>
       </section>
       <section>
         <h3>快捷鍵</h3>
         <dl class="keys-list">
           <dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>選擇指令</dd>
-          <dt><kbd>Enter</kbd></dt><dd>開始對戰／再戰／失衡時繼續</dd>
+          <dt><kbd>Enter</kbd></dt><dd>開始對戰（焦點在按鈕或場景選項上時除外）／再戰／失衡時繼續</dd>
           <dt><kbd>M</kbd></dt><dd>靜音切換</dd>
           <dt><kbd>S</kbd></dt><dd>設定</dd>
           <dt><kbd>?</kbd></dt><dd>本說明</dd>
-          <dt><kbd>Esc</kbd></dt><dd>關閉視窗</dd>
+          <dt><kbd>Esc</kbd></dt><dd>關閉視窗（結算視窗除外）</dd>
         </dl>
       </section>
     </div>
@@ -180,7 +180,7 @@
   </div>
 </div>
 
-<div id="refOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="refTitle"><div class="modal ref"><div class="eyebrow">REFERENCE</div><h2 id="refTitle" style="font-size:28px">設計參考</h2><p>本原型的格鬥介面只參考「左右對峙、HP 資源條、角色異色、街機式演出」等高層概念。V9 的北極熊與大象依使用者提供的實體布偶照片重新概括輪廓；熊貓只採用「趴睡、扁圓」的廣義概念；水母只採用「圓傘帽＋長觸手＋簡單表情」的廣義概念，所有 SVG 均重新繪製。</p><ul><li>CAPCOM — Street Fighter 6 官方網站：<br><a href="https://www.streetfighter.com/6/" target="_blank" rel="noreferrer">https://www.streetfighter.com/6/</a></li><li>SEGA Retro — Yu Yu Hakusho: Makyou Toitsusen 條目：<br><a href="https://segaretro.org/Yuu_Yuu_Hakusho:_Makyou_Toitsusen" target="_blank" rel="noreferrer">https://segaretro.org/Yuu_Yuu_Hakusho:_Makyou_Toitsusen</a></li></ul><div class="copyright">Prototype v9 — full visual overhaul / cinematic cut-ins / denser in-between motion / advanced impact presentation. Plush references were reinterpreted; copyrighted character references were used only for broad pose and silhouette ideas and were independently redrawn.</div><div class="modal-actions"><button id="closeRef" class="cta" type="button">關閉</button></div></div></div>
+<div id="refOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="refTitle"><div class="modal ref"><div class="eyebrow">REFERENCE</div><h2 id="refTitle" style="font-size:28px">設計參考</h2><p>本作的格鬥介面只參考「左右對峙、HP 資源條、角色異色、街機式演出」等高層概念。北極熊與大象依使用者提供的實體布偶照片重新概括輪廓；熊貓只採用「趴睡、扁圓」的廣義概念；水母只採用「圓傘帽＋長觸手＋簡單表情」的廣義概念。經典畫面的 SVG 全部為原創繪製；v10 起的角色、肖像、招式與四座擂台改用本專案離線渲染的 3D 圖；雪山擂台的冰拱、松樹、火炬與冰刺依 3DGarden Licence 使用。</p><ul><li>CAPCOM — Street Fighter 6 官方網站：<br><a href="https://www.streetfighter.com/6/" target="_blank" rel="noreferrer">https://www.streetfighter.com/6/</a></li><li>SEGA Retro — Yu Yu Hakusho: Makyou Toitsusen 條目：<br><a href="https://segaretro.org/Yuu_Yuu_Hakusho:_Makyou_Toitsusen" target="_blank" rel="noreferrer">https://segaretro.org/Yuu_Yuu_Hakusho:_Makyou_Toitsusen</a></li></ul><div class="copyright">Beast Fighter v10 — classic SVG art and pre-rendered 3D art (characters, portraits, skills, four arenas) are rendered for this project; Snow Arena props from 3DGarden are used under the 3DGarden Licence. Plush references were reinterpreted; copyrighted character references were used only for broad pose and silhouette ideas and were independently created.</div><div class="modal-actions"><button id="closeRef" class="cta" type="button">關閉</button></div></div></div>
 
 <script src="js/core/settings.js"></script>
 <script src="js/data/roster.js"></script>
