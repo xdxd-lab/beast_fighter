@@ -13,10 +13,9 @@ Beast Fighter 是部署在 GitHub Pages 的靜態網頁遊戲，只維護 `main`
 
 請**不要**在公開的 issue、討論或 PR 中揭露安全性問題的細節。
 
-1. 優先使用 GitHub 的私下回報：在本 repo 的 **Security** 分頁按 **Report a vulnerability**。
-2. 如果該按鈕無法使用，請開一則公開 issue，標題寫「Security contact request」，內容不要附任何細節，我們會回覆私下聯絡的方式。
+需要回報時，請開一則 issue，標題寫「Security contact request」。本 repo 只能透過範本開 issue，選「錯誤回報」即可，必填欄位一律填「Security contact request」，不要附上任何細節。我們會在 issue 中回覆私下聯絡的方式。
 
-回報時請盡量附上：受影響的網址或檔案、重現步驟、瀏覽器與版本，以及可能的影響。
+取得聯絡方式後，請盡量提供：受影響的網址或檔案、重現步驟、瀏覽器與版本，以及可能的影響。
 
 ## 範圍
 

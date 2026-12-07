@@ -8,6 +8,6 @@
 
 - **錯誤回報**：使用 [Issue 範本](../../issues/new/choose) 中的「錯誤回報」，附上重現步驟、瀏覽器與版本。
 - **建議**：使用「功能建議」範本描述想法；請不要附上程式碼或素材。
-- **安全性問題**：請依 [SECURITY.md](SECURITY.md) 私下回報，不要公開細節。
+- **安全性問題**：請依 [SECURITY.md](SECURITY.md) 開一則「Security contact request」issue 取得私下聯絡方式，不要公開細節。
 
 提交 issue 不代表授予或取得任何權利。本專案可能參考或不採用任何建議，且不另行通知。
