@@ -3250,3 +3250,12 @@ kbd {
   .arena-options { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .arena-option:first-child { grid-column: 1 / -1; }
 }
+
+/* "Beast Fighter" is wider than the old wordmark: keep it on one line on narrow phones. */
+@media (max-width: 400px) {
+  .brand {
+    font-size: 11px;
+    letter-spacing: .04em;
+    white-space: nowrap;
+  }
+}

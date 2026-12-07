@@ -1,5 +1,5 @@
 /**
- * Beast Brawl — touch / click feedback overlay.
+ * Beast Fighter — touch / click feedback overlay.
  *
  * Visual language adopted from the MultiTouchKit `mtk-viewer` touch visualiser:
  *  - every press emits an expanding ring (radius 20→60 px, 4 px stroke, 0.35 s, alpha 1→0);

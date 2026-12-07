@@ -1,5 +1,5 @@
 /**
- * Beast Brawl — persisted player settings.
+ * Beast Fighter — persisted player settings.
  *
  * A tiny observable store backed by localStorage. Storage can be unavailable (private mode,
  * blocked site data, file:// in some browsers), so every access is guarded and the game

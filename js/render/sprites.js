@@ -1,5 +1,5 @@
 /**
- * Beast Brawl — SVG sprite builders.
+ * Beast Fighter — SVG sprite builders.
  *
  * fighterSVG()      hand-drawn plush-style fighters (two palettes each), drawn at 220×220.
  * effectFrameArt()  procedural skill effect for a normalised time t ∈ [0, 1] on a 1000×520

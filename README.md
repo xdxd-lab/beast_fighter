@@ -1,19 +1,23 @@
 <div align="center">
 
-# 萌獸鬥技場 · Beast Brawl
+### ▶ [立即遊玩 Beast Fighter](https://xdxd-lab.github.io/beast_fighter/) &nbsp; [![Version](https://img.shields.io/github/package-json/v/xdxd-lab/beast_fighter?label=version&color=ffd45c)](CHANGELOG.md)
 
-**回合制指令 × 街機格鬥演出的網頁對戰遊戲**
-Turn-based mind games, arcade-fighter presentation — runs in any modern browser, zero install.
+![Beast Fighter 萌獸鬥技場：熊貓糰糰與蜂鳥啾槌在月下竹影戲臺對峙](docs/images/banner.jpg)
+
+# 萌獸鬥技場 · Beast Fighter
+
+**回合制指令 × 街機格鬥演出的網頁對戰遊戲**<br>
+Turn-based mind games with arcade-fighter presentation. Runs in a modern browser, no install.
 
 [![CI](https://github.com/xdxd-lab/beast_fighter/actions/workflows/ci.yml/badge.svg)](https://github.com/xdxd-lab/beast_fighter/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-10.4.0-ffd45c)
-![Dependencies](https://img.shields.io/badge/runtime%20dependencies-0-58e08f)
-
-### ▶ [立即遊玩 xdxd-lab.github.io/beast_fighter](https://xdxd-lab.github.io/beast_fighter/)
-
-![對戰畫面：技能演出、粒子特效與 HUD](docs/images/battle.png)
+![Runtime dependencies](https://img.shields.io/badge/runtime%20dependencies-0-58e08f)
+![License](https://img.shields.io/badge/license-All%20rights%20reserved-lightgrey)
 
 </div>
+
+![實際遊玩畫面：波洛施放反季節火球命中璃璃，雲階雷鼓台](docs/images/gameplay.jpg)
+
+<sub>上圖為遊戲實際畫面（v10.4 美術，1920×1320），以 `scripts/qa/render_assets.py` 擷取，未經合成。</sub>
 
 ## 目錄
 
@@ -22,42 +26,33 @@ Turn-based mind games, arcade-fighter presentation — runs in any modern browse
 - [操作方式](#操作方式)
 - [遊戲規則](#遊戲規則)
 - [角色一覽](#角色一覽)
+- [對戰場景](#對戰場景)
 - [設定與網址參數](#設定與網址參數)
 - [技術架構](#技術架構)
 - [開發與測試](#開發與測試)
 - [效能](#效能)
 - [瀏覽器支援](#瀏覽器支援)
 - [部署](#部署)
-- [版本紀錄與授權](#版本紀錄與授權)
+- [版本紀錄、授權與安全性](#版本紀錄授權與安全性)
 
 ## 特色
 
 | 面向 | 內容 |
 | --- | --- |
-| 玩法 | 六名角色、各兩套異色造型；1P vs CPU、1P vs 2P 雙人同機、CPU 觀戰三種模式 |
-| 演出 | 每個動作 5 個姿勢 × 32 格補間、必殺技全螢幕 cut-in、命中停頓（hit-stop）、依招式輕重調整震動 |
-| 特效 | Canvas 粒子系統（加色混合與半透明光暈）、依技能屬性區分的命中特效（16 種技能效果、8 種元素色系）、半透明護盾泡泡、六角防禦結界、低血量暈影、勝利彩帶、場景漂浮微粒 |
-| 音訊 | 全部以 Web Audio 即時合成：介面音、16 種技能效果各自的施放音、依屬性疊加的命中音、選角與戰鬥 BGM、勝利音樂；有混音匯流排、殘響、壓縮與限幅 |
-| 介面 | 延遲扣血 HP 條、護盾條與狀態標籤、附快捷鍵與 MP 不足提示的指令卡、能力值條、技能預覽、戰果統計 |
+| 玩法 | 六名角色，各有兩套配色；1P vs CPU、1P vs 2P 雙人同機、CPU 觀戰三種模式 |
+| 美術 | 透過 HTTP(S) 開啟時，角色、招式與四座擂台使用離線 3D 預渲染圖（WebP），開場有三種運鏡影片；`file://` 或載入失敗時改用原本的 SVG 經典畫面 |
+| 演出 | 每個動作以 5 個姿勢、32 步的時間軸播放；必殺技全螢幕 cut-in、命中停頓（hit-stop）、依招式輕重調整震動 |
+| 特效 | Canvas 粒子系統（加色混合、光暈貼圖、物件池），16 種技能特效分屬 8 種元素色系；半透明護盾、防禦結界、低血量暈影、勝利彩帶 |
+| 音訊 | 介面音、技能音、BGM 與勝利音樂以 Web Audio 即時合成，並經混音匯流排、殘響、壓縮與限幅；波洛火球、璃璃護盾與防禦另有 7 個 MP3 音效 |
+| 介面 | 延遲扣血 HP 條、護盾條、狀態標籤、附快捷鍵與 MP 不足提示的指令卡、能力值條、技能預覽、戰果統計 |
 | 無障礙 | 全程可用鍵盤操作、對話框焦點管理、`aria-live` 戰鬥紀錄、遵循「減少動態效果」系統設定 |
-| 觸控 | 觸控漣漪與多點編號回饋（沿用 MultiTouchKit `mtk-viewer` 的視覺風格），手機版面最窄支援 390 px |
-| 工程 | 純邏輯戰鬥引擎與畫面分離、可重現的亂數種子、Node 單元測試＋無頭瀏覽器端到端測試、GitHub Actions CI |
-| 部署 | 無建置步驟、無外部套件、GitHub Pages 直接提供靜態圖包與當場擂台媒體；離線可用經典畫面遊玩 |
-
-<table>
-  <tr>
-    <td><img src="docs/images/select.png" alt="角色選擇畫面：能力值條、技能預覽、異色造型" /></td>
-    <td><img src="docs/images/battle-hud.png" alt="對戰 HUD：護盾泡泡、狀態標籤與指令卡" /></td>
-  </tr>
-  <tr>
-    <td align="center">角色選擇</td>
-    <td align="center">對戰 HUD 與指令卡</td>
-  </tr>
-</table>
+| 行動裝置 | 觸控漣漪與多點編號回饋；版面在 320–390 px 寬度下經自動化測試 |
+| 工程 | 純邏輯戰鬥引擎與畫面分離、可設種子的亂數、49 項 Node 單元測試、5 支無頭 Chrome 端到端測試、GitHub Actions CI |
+| 部署 | 無建置步驟、無執行期相依套件；GitHub Pages 直接提供靜態檔，每場只載入參戰角色與當場擂台的素材 |
 
 ## 快速開始
 
-**線上遊玩**：開啟 <https://xdxd-lab.github.io/beast_fighter/> 即可，不需要安裝。
+**線上遊玩**：使用本頁最上方的「立即遊玩」連結，不需要安裝。
 
 **本機執行**：
 
@@ -67,48 +62,90 @@ cd beast_fighter
 python3 -m http.server 8000   # 然後開啟 http://localhost:8000
 ```
 
-也可以直接用瀏覽器開啟 `index.html`。經典畫面支援 `file://`；新版美術以 HTTP(S) 載入圖包，請使用上方的本機伺服器。
+3D 預渲染美術需要經由 HTTP(S) 載入圖包。直接用瀏覽器開啟 `index.html`（`file://`）也能玩，但只會顯示經典畫面。
 
-**離線遊玩**：在 GitHub 按 **Code → Download ZIP**，解壓後開啟 `index.html`。V10 起程式拆成多個檔案，請保留整個資料夾，不要只複製 `index.html`。
+**離線遊玩**：在 GitHub 按 **Code → Download ZIP**，解壓後開啟 `index.html`（經典畫面），或在資料夾內執行上面的本機伺服器指令（完整美術）。程式分成多個檔案，請保留整個資料夾。
 
 ## 操作方式
 
 | 動作 | 滑鼠／觸控 | 鍵盤 |
 | --- | --- | --- |
 | 選角 | 點選角色卡 | <kbd>Tab</kbd> 移到角色區，方向鍵切換 |
-| 開始對戰／再戰 | 點 **FIGHT!**／**REMATCH** | <kbd>Enter</kbd>（焦點不在其他按鈕上時） |
+| 選擇場景 | 點選「對戰場景」選項 | <kbd>Tab</kbd> 移到場景區，方向鍵切換（焦點在場景選項時，<kbd>Enter</kbd>、<kbd>M</kbd>、<kbd>S</kbd>、<kbd>?</kbd> 不作用，請先 <kbd>Tab</kbd> 離開） |
+| 開始對戰 | 點 **FIGHT!** | <kbd>Enter</kbd>（焦點不在按鈕或場景選項上時；角色卡也是按鈕，焦點在角色卡上按 <kbd>Enter</kbd> 是選角，不會開戰） |
+| 再戰 | 點 **REMATCH** | <kbd>Enter</kbd>（結算視窗開啟時焦點預設在 **REMATCH**） |
+| 跳過開場影片 | 點「跳過開場」 | <kbd>Esc</kbd> |
 | 選擇指令 | 點指令卡 | <kbd>1</kbd>–<kbd>5</kbd> |
 | 失衡時繼續 | 點「失衡中」 | <kbd>Enter</kbd>／<kbd>Space</kbd> |
 | 靜音 | 🔊 | <kbd>M</kbd> |
 | 設定／說明 | ⚙／? | <kbd>S</kbd>／<kbd>?</kbd>（或 <kbd>H</kbd>） |
-| 關閉對話框 | 點背景或按鈕 | <kbd>Esc</kbd> |
+| 關閉對話框 | 點背景或按鈕 | <kbd>Esc</kbd>（結算視窗例外：只能按 **REMATCH** 或「重新選角」離開） |
 
 雙人同機時，1P 鎖定指令後畫面會切換給 2P；2P 選擇期間 1P 請先不要偷看。
 
 ## 遊戲規則
 
-- **回合流程**：雙方各選一個指令，依速度決定先後。速度 = 基礎 SPD − 減速懲罰 3 ＋ 0–3 的隨機值；「防禦」額外 +20，所以一定先發動。速度相同時 1P 先。
-- **傷害**：`威力 + ATK × 0.72 + (−2～+3) − DEF × 0.63`，最低 3 點。魔法只計算 32% 防禦，貫穿只計算 20%。暴擊 ×1.5，基本暴擊率 8%。
-- **防禦**：本回合承受的傷害降為 55%。
-- **護盾**：先吸收傷害，可以疊加。
-- **MP**：特殊技能消耗 MP；「凝神」回復 14 MP（不超過上限）。
-- **狀態**：攻↓（ATK −20%）與速↓（SPD −3）持續兩回合；失衡的一方下回合無法行動。
+- **回合流程**：雙方各選一個指令後，依速度決定先後。速度 = 基礎 SPD ＋ 0–3 的隨機值，速↓ 時再 −3；選「防禦」的一方 +20，所以一定先發動。速度相同時 1P 先。
+- **命中**：攻擊招式依各自的命中率判定，未命中不造成傷害。
+- **傷害**：`威力 + ATK × 0.72 + (−2～+3) − DEF × 0.63`，四捨五入，最低 3 點。魔法只計算對手 32% 的 DEF，貫穿只計算 20%。
+  - 暴擊：傷害 ×1.5；基本暴擊率 8%，部分招式較高。
+  - 對手本回合防禦：傷害 ×0.55。
+  - 最後由對手的護盾先吸收，剩下的才扣 HP。
+- **護盾**：可以疊加，先於 HP 承受傷害。
+- **MP**：專屬技能消耗 MP；「凝神」回復 14 MP（不超過上限）。
+- **狀態**：攻↓（ATK ×0.8）與速↓（速度 −3）持續到下一回合結束；本回合的出手順序已經決定，所以速↓ 實際影響的是下一回合。失衡技能命中後依機率使對手失衡，失衡的一方下回合無法行動。
 - **勝負**：先把對手 HP 歸零的一方獲勝。
 
-所有數值都定義在 [`js/data/roster.js`](js/data/roster.js) 與 [`js/core/engine.js`](js/core/engine.js) 的 `RULES` 常數中，並由單元測試鎖定。
+角色與招式數值定義在 [`js/data/roster.js`](js/data/roster.js)；戰鬥常數在 [`js/core/engine.js`](js/core/engine.js) 的 `RULES`，被動倍率在同檔的 `PASSIVE_POWER`。單元測試鎖定傷害公式、出手順序、狀態、被動倍率與璃璃護盾量等規則；各角色能力值與招式威力沒有逐一鎖定。
 
 ## 角色一覽
 
 | 角色 | 職業 | HP | MP | ATK | DEF | SPD | 被動 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
-| 波洛・北極熊 | 烈焰法師 | 104 | 118 | 12 | 7 | 9 | HP 低於 50% 時傷害 +12% |
-| 坦波・大象 | 遠擊砲手 | 138 | 78 | 13 | 12 | 5 | 專屬技能傷害 +8% |
-| 糰糰・熊貓 | 疾影刺客 | 96 | 94 | 16 | 6 | 18 | 本回合先行動時傷害 +12% |
-| 啾槌・蜂鳥 | 巨槌狂戰士 | 98 | 72 | 19 | 5 | 13 | HP 低於 35% 時傷害 +18% |
-| 歐洛・虎鯨 | 深海吟遊詩人 | 122 | 108 | 11 | 9 | 9 | 「凝神」額外回復 6 HP |
-| 璃璃・水母 | 重裝聖騎士 | 128 | 92 | 9 | 14 | 6 | 水晶聖盾 32 點、不動水母城 52 點；再行動時剩餘護盾 −20%；命中時消耗一半護盾，其中八成轉為追加傷害 |
+| 波洛・北極熊 | 烈焰法師 | 104 | 118 | 12 | 7 | 9 | HP 低於 50% 時，招式威力 +12% |
+| 坦波・大象 | 遠擊砲手 | 138 | 78 | 13 | 12 | 5 | 專屬技能（非基本技）威力 +8% |
+| 糰糰・熊貓 | 疾影刺客 | 96 | 94 | 16 | 6 | 18 | 本回合先行動時，招式威力 +12% |
+| 啾槌・蜂鳥 | 巨槌狂戰士 | 98 | 72 | 19 | 5 | 13 | HP 低於 35% 時，招式威力 +18% |
+| 歐洛・虎鯨 | 深海吟遊詩人 | 122 | 108 | 11 | 9 | 9 | 使用「凝神」時額外回復 6 HP |
+| 璃璃・水母 | 重裝聖騎士 | 128 | 92 | 9 | 14 | 6 | 每次行動時（失衡跳過除外），剩餘護盾先流失 20%（無條件進位）；攻擊命中時消耗目前護盾的一半，其中八成（無條件捨去）轉為追加傷害 |
 
-每名角色有一招免 MP 的基本技與兩招專屬技，另外共用「防禦」與「凝神」。
+每名角色有一招不耗 MP 的基本技與兩招專屬技，另外共用「防禦」（本回合承受傷害 ×0.55）與「凝神」（回復 14 MP），共 5 個指令。
+
+<details>
+<summary><b>全部招式數值</b></summary>
+
+「數值」欄：攻擊招式為威力，治療為回復的 HP，護盾為獲得的護盾量。
+
+| 角色 | 招式 | MP | 類型 | 數值 | 命中 | 附加效果 |
+| --- | --- | ---: | --- | ---: | ---: | --- |
+| 波洛・北極熊 | 火星彈 | 0 | 魔法 | 14 | 97% | — |
+|  | 反季節火球 | 15 | 魔法 | 28 | 95% | — |
+|  | 白夜隕星 | 27 | 失衡 | 34 | 89% | 22% 使對手失衡 |
+| 坦波・大象 | 鼻砲水彈 | 0 | 魔法 | 15 | 97% | — |
+|  | 耳翼暴風 | 16 | 減速 | 22 | 94% | 速↓ |
+|  | 地脈震波 | 22 | 失衡 | 29 | 91% | 28% 使對手失衡 |
+| 糰糰・熊貓 | 竹葉瞬步 | 0 | 物理 | 16 | 98% | — |
+|  | 竹影飛刃 | 14 | 貫穿 | 24 | 96% | — |
+|  | 一秒七掌 | 23 | 物理 | 29 | 93% | 暴擊率 30% |
+| 啾槌・蜂鳥 | 小翼大槌 | 0 | 物理 | 18 | 96% | — |
+|  | 蜂鳴衝槌 | 15 | 物理 | 27 | 94% | 暴擊率 22% |
+|  | 天空墜星槌 | 22 | 失衡 | 31 | 90% | 30% 使對手失衡 |
+| 歐洛・虎鯨 | 鯨歌音符 | 0 | 魔法 | 13 | 98% | — |
+|  | 潮汐和弦 | 17 | 削弱 | 21 | 95% | 攻↓ |
+|  | 鯨歌安魂曲 | 22 | 治療 | 28 | — | 回復 HP（不超過上限） |
+| 璃璃・水母 | 麻麻聖光 | 0 | 魔法 | 13 | 98% | — |
+|  | 水晶聖盾 | 16 | 護盾 | 32 | — | 護盾 +32 |
+|  | 不動水母城 | 28 | 護盾 | 52 | — | 護盾 +52 |
+
+「失衡」「減速」「削弱」類招式的傷害計算與物理相同。
+
+</details>
+
+## 對戰場景
+
+選角畫面的 **對戰場景** 列出「隨機場景」與四座擂台：雪山擂台、潮汐玻璃港、月下竹影戲臺、雲階雷鼓台。場景選單只在 3D 美術下出現；`?art=classic` 或以 `file://` 開啟時使用經典畫面，沒有場景選擇，`arena` 參數也不作用。預設為隨機，每次開始對戰或再戰時等機率抽一座；同一場對戰不會中途換景。手動選擇的場景會沿用到再戰。
+
+場景只影響畫面，不改變規則；抽場景不使用戰鬥亂數，所以固定種子的對戰結果與場景無關。每次開場會從三種運鏡（原路徑、上空俯視、斜上方滑入）隨機播放約 2 秒的影片，可以跳過；「減少動態效果」、在設定中手動選「省電」或 `?intro=0` 時不載入影片（「自動」品質因掉幀降為省電時仍會播放）。美術的載入方式與回退機制見[預渲染對戰美術](docs/SNOW-PILOT.md)與[四座擂台美術升級](docs/ARENA-ART-REFRESH.md)。
 
 ## 設定與網址參數
 
@@ -116,67 +153,83 @@ python3 -m http.server 8000   # 然後開啟 http://localhost:8000
 
 | 設定 | 選項 | 預設 |
 | --- | --- | --- |
-| 主音量／音樂／音效 | 0–100% | 80% / 60% / 85% |
+| 主音量／音樂／音效 | 0–100%（每格 5%） | 80% / 60% / 85% |
 | 全部靜音 | 開／關 | 關 |
 | 戰鬥速度 | 1× / 1.5× / 2× | 1× |
 | 特效品質 | 自動 / 高 / 省電 | 自動（偵測到掉幀時自動降為省電） |
 | 減少動態效果 | 跟隨系統 / 開 / 關 | 跟隨系統 |
 
-給展示與自動化測試使用的網址參數：
+給展示與自動化測試使用的網址參數。無法辨識的值會改用預設；`seed` 例外，非數字（如 `?seed=abc`）會變成種子 0：
 
 | 參數 | 說明 | 範例 |
 | --- | --- | --- |
-| `mode` | `cpu`、`local`、`demo`（CPU 觀戰） | `?mode=demo` |
+| `mode` | `cpu`（預設）、`local`（雙人同機）、`demo`（CPU 觀戰） | `?mode=demo` |
 | `autostart=1` | 載入後直接開打 | `?mode=demo&autostart=1` |
-| `seed` | 固定亂數種子，重現同一場戰鬥 | `?seed=42` |
-| `speed` | 覆寫戰鬥速度：`1`、`1.5`、`2`、`4` | `?speed=2` |
+| `seed` | 固定戰鬥亂數種子，重現同一場戰鬥 | `?seed=42` |
+| `speed` | 覆寫戰鬥速度：`1`、`1.5`、`2`、`4`（`4` 只能由網址指定） | `?speed=2` |
 | `mute=1` | 停用所有音訊 | `?mute=1` |
+| `arena` | 指定場景：`snow`、`tide-harbor`、`bamboo-theater`、`thunder-terrace`；其他值為隨機 | `?arena=snow` |
+| `art=classic` | 不載入 3D 美術，使用經典畫面 | `?art=classic` |
+| `art=3d` | 右側預選璃璃（相容舊的試玩連結），美術與預設相同 | `?art=3d` |
+| `intro=0` | 不播放開場影片 | `?intro=0` |
+| `introStyle` | 指定開場運鏡：`original`、`aerial`、`diagonal` | `?introStyle=aerial` |
 
 ## 技術架構
 
 ```
-index.html               頁面結構、SEO／分享用 meta、對話框
-css/main.css             版面、動畫、特效、品質與減少動態的 CSS 開關
-js/core/settings.js      設定存取（含驗證與儲存失敗時的退路）
-js/data/roster.js        角色與技能資料（UMD，瀏覽器與 Node 共用）
-js/core/engine.js        純邏輯戰鬥引擎：回合順序、傷害、狀態、勝負、CPU AI、可設種子的 RNG
-js/render/sprites.js     角色 SVG 與 5 格 × 32 步技能特效圖
-js/audio/audio.js        Web Audio 合成器、音效庫、BGM 音序器、混音
-js/fx/particles.js       Canvas 粒子系統與自動品質調整
-js/fx/touch.js           觸控／點擊漣漪
-js/main.js               控制器：畫面、對戰演出、HUD、輸入、對話框
-tests/                   Node 單元測試（node:test，無相依套件）
-scripts/qa/              無頭 Chrome 端到端測試、素材產生、音量量測（只用 Python 標準函式庫）
+index.html                 頁面結構、SEO／分享用 meta、對話框
+css/main.css               版面、動畫、特效、品質與減少動態的 CSS 開關
+js/core/settings.js        設定存取（含驗證與儲存失敗時的退路）
+js/data/roster.js          角色與技能資料（UMD，瀏覽器與 Node 共用）
+js/core/engine.js          純邏輯戰鬥引擎：回合順序、傷害、狀態、勝負、CPU AI、可設種子的 RNG
+js/render/sprites.js       經典畫面的角色 SVG 與 5 姿勢 × 32 步技能特效圖
+js/render/release-art.js   3D 預渲染圖包的路徑與索引（UMD）
+js/render/arenas.js        四座擂台的素材路徑與隨機抽選（UMD）
+js/render/intro-plans.js   開場運鏡的選擇（UMD）
+js/render/pilot.js         3D 美術的載入、開場影片、招式演出、音效樣本與回退
+js/audio/audio.js          Web Audio 合成器、音效庫、BGM 音序器、混音、MP3 樣本播放
+js/fx/particles.js         Canvas 粒子系統與自動品質調整
+js/fx/touch.js             觸控／點擊漣漪
+js/main.js                 控制器：畫面、對戰演出、HUD、輸入、對話框
+assets/                    圖示、分享圖、3D 圖包（pilot/packs）、擂台底圖與開場影片、MP3 音效
+tests/                     Node 單元測試（node:test，無相依套件）
+scripts/qa/                無頭 Chrome 端到端測試、素材與 README 圖片產生、音量量測（只用 Python 標準函式庫）
+scripts/pack-rendered-art.py  把離線渲染的 WebP 打包成圖包 JSON
 ```
 
 設計重點：
 
 - **規則與演出分離**：`Engine.resolveAction()` 先算出結果，控制器再依結果播放動畫。規則可以單獨測試，換掉畫面也不會改到平衡。
-- **戰鬥生命週期**：每場戰鬥是一個 `BattleSession`，所有延遲都透過它排程。離開或重開時會一次取消，舊的流程不會碰到新的一場（V9 在結算中按「重新選角」會發生這個問題）。
+- **戰鬥生命週期**：每場戰鬥是一個 `BattleSession`，所有延遲都透過它排程。離開或重開時會一次取消，舊的流程不會碰到新的一場。
 - **時間軸**：動作在 `requestAnimationFrame` 時間軸上播放，支援命中停頓與戰鬥倍速；分頁切到背景再回來時，會直接跳到動作結尾，不會補播。
+- **美術可回退**：3D 圖包按需載入；載入失敗、`file://` 或 `?art=classic` 時使用經典 SVG 畫面，遊戲照常進行。
 
 詳見 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) 與 [docs/AUDIO.md](docs/AUDIO.md)。
 
 ## 開發與測試
 
-不需要安裝任何套件。
+不需要安裝任何套件。需要 Node 18 以上與 Python 3；端到端測試需要 Chrome 或 Chromium（找不到時可用 `CHROME=/path/to/chrome` 指定）。
 
 ```bash
-npm test                              # Node 18+：引擎單元測試（34 項）
-python3 scripts/qa/smoke_test.py      # 無頭 Chrome 端到端測試
-python3 scripts/qa/audio_check.py     # 離線渲染音樂與音效，量測 300 Hz 以上響度，輸出 WAV 試聽檔到 .qa/audio
-python3 scripts/qa/render_assets.py   # 重新產生 favicon、分享預覽圖與 README 截圖
+npm test                                  # 49 項單元測試：引擎、角色資料、擂台、開場運鏡、圖包
+python3 scripts/qa/smoke_test.py          # 端到端冒煙測試
+python3 scripts/qa/pilot_view_test.py     # 3D 美術冷啟動、回退與右側角色朝向
+python3 scripts/qa/arena_picker_test.py   # 場景選擇與每場懶載入
+python3 scripts/qa/select_detail_test.py  # 320–390 px 選角詳情與配色沿用
+python3 scripts/qa/jelly_shields_test.py  # 璃璃護盾數值
+python3 scripts/qa/audio_check.py         # 離線渲染音樂與音效、量測響度，輸出 WAV 到 .qa/audio
+python3 scripts/qa/render_assets.py       # 重新產生 favicon PNG、分享預覽圖與 README 圖片
 ```
 
-端到端測試會檢查：角色選擇正常顯示；固定種子的 CPU 觀戰能打到結算畫面；只用鍵盤能打完一場 1P 對戰；結算中重開不會殘留上一場；沒有 console 錯誤；390 px 寬度沒有水平捲軸。找不到 Chrome 時，可以用 `CHROME=/path/to/chrome` 指定。
+冒煙測試會檢查：角色選擇正常顯示；固定種子的 CPU 觀戰能打到結算畫面；只用鍵盤能打完一場 1P 對戰；結算中重開不會殘留上一場；沒有 console 錯誤；390 px 寬度沒有水平捲軸。
 
-GitHub Actions（`.github/workflows/ci.yml`）在每次 push 到 `main` 與每個 PR 時執行上述兩套測試，並把截圖上傳為 artifact。
+GitHub Actions（`.github/workflows/ci.yml`）在每次 push 到 `main` 與每個 PR 時，執行單元測試與上面前五支瀏覽器測試，並把冒煙測試截圖上傳為 artifact。
 
 ## 效能
 
-在 headless Chrome 中，以同一組種子、同一段固定指令序列跑雙人對戰，比較 V9 與最終 V10（已包含新 HUD、飄字與粒子特效）。V10 修正規則後戰鬥長度不同（V9 共 8 個指令、V10 共 12 個），因此以「每個指令」平均比較，每版各跑 3 次取中位數：
+以下數據量測於 v10.0.0（經典 SVG 畫面，尚未加入 3D 美術）。在 headless Chrome 中，以同一組種子、同一段固定指令序列跑雙人對戰，比較 V9 與 v10.0.0。兩版戰鬥長度不同（V9 共 8 個指令、V10 共 12 個），因此以「每個指令」平均比較，每版各跑 3 次取中位數：
 
-| 每個指令的平均成本 | V9 | V10 | 變化 |
+| 每個指令的平均成本 | V9 | v10.0.0 | 變化 |
 | --- | ---: | ---: | ---: |
 | 建立的 DOM 節點 | 425 | 224 | −47% |
 | Layout 次數 | 49 | 39 | −21% |
@@ -191,20 +244,20 @@ GitHub Actions（`.github/workflows/ci.yml`）在每次 push 到 `main` 與每�
 - 粒子使用物件池與預先繪製的光暈貼圖，閒置或分頁隱藏時自動停止。
 - 戰鬥紀錄最多保留 80 筆。
 
-Paint 與 Raster 時間在 headless 環境下雜訊太大，沒有列入比較。
+Paint 與 Raster 時間在 headless 環境下雜訊太大，沒有列入比較。v10.1 之後加入的 3D 美術尚未重新量測。
 
 ## 瀏覽器支援
 
-自動化測試在 Chrome（桌面與 390 px 行動版模擬）上執行。程式只使用 Firefox、Safari、Edge 現行版本也支援的標準 API：Web Audio、Canvas 2D、Web Animations、CSS `aspect-ratio`，Safari 另外加上 `-webkit-backdrop-filter`。不支援 Web Audio 的環境仍可正常遊玩，只是沒有聲音。
+自動化測試在 Chrome（桌面與 320–390 px 行動版模擬）上執行，未在實體手機上測試。程式只使用 Firefox、Safari、Edge 現行版本也支援的標準 API：Web Audio、Canvas 2D、Web Animations、CSS `aspect-ratio`、WebP，開場影片提供 WebM（VP9）與 MP4（H.264）兩種格式。不支援 Web Audio 的環境仍可正常遊玩，只是沒有聲音。
 
 ## 部署
 
-GitHub Pages 設定為 **Deploy from a branch → `main` / (root)**。合併到 `main` 後會自動更新 <https://xdxd-lab.github.io/beast_fighter/>，沒有建置步驟。`.nojekyll` 讓 Pages 直接提供靜態檔案。
+GitHub Pages 設定為 **Deploy from a branch → `main` / (root)**。合併到 `main` 後網站會自動更新，沒有建置步驟。`.nojekyll` 讓 Pages 直接提供靜態檔案。
 
-## 版本紀錄與授權
+## 版本紀錄、授權與安全性
 
 - 版本紀錄：[CHANGELOG.md](CHANGELOG.md)
-- 授權：**保留所有權利（All rights reserved）**。本專案目前為非商業個人作品，未授權他人使用、複製、修改或散布；詳見 [LICENSE](LICENSE)。
-- 設計參考：介面只參考「左右對峙、HP 資源條、角色異色、街機式演出」等高層概念。所有角色 SVG、音效與音樂皆為原創，並在程式執行時產生。完整說明請見遊戲內的 **Reference** 按鈕。
-
-選角畫面的 **對戰場景** 會直接顯示所有選項。預設「隨機場景」，每次開始對戰或再戰時，從雪山擂台、潮汐玻璃港、月下竹影戲臺、雲階雷鼓台等機率抽一個。同一場對戰不會中途換景。手選場景會沿用至再戰，也可用 `?arena=snow`、`?arena=tide-harbor`、`?arena=bamboo-theater` 或 `?arena=thunder-terrace` 開啟指定場景。場景不改對戰規則或種子的對戰結果。新版美術、載入方式及回退機制見[對戰美術說明](docs/SNOW-PILOT.md)。
+- 授權：**保留所有權利（All rights reserved）**。本專案目前為非商業個人作品，未授權他人使用、複製、修改或散布；詳見 [LICENSE](LICENSE)。本專案不接受外部程式碼貢獻。
+- 安全性問題：請見 [SECURITY.md](SECURITY.md)。
+- 素材來源：角色、招式與擂台為離線 3D 渲染，網站只發布渲染結果，不分發模型母檔。雪山擂台的冰拱、松樹、火炬與冰刺依 [3DGarden Licence](https://www.3dgarden.app/licence) 使用。合成音效與音樂在執行時產生；MP3 音效的說明見 [docs/SNOW-PILOT.md](docs/SNOW-PILOT.md)。
+- 設計參考：介面只參考「左右對峙、HP 資源條、角色異色、街機式演出」等高層概念，完整說明請見遊戲內的 **Reference** 按鈕。

@@ -1,5 +1,5 @@
 /**
- * Beast Brawl — procedural audio engine.
+ * Beast Fighter — procedural audio engine.
  *
  * Every sound effect and all music are synthesised at runtime with the Web Audio API:
  * no audio files, no downloads, no licensing exposure. The module degrades to a silent
