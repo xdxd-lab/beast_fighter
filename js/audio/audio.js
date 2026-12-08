@@ -9,7 +9,7 @@
  * Signal graph
  *   voices ─┬─> sfxBus ───┐
  *           └─> reverbSend ─> convolver ─> wet ─┤
- *   music ──> musicBus ────────────────────────┼─> master ─> compressor ─> destination
+ *   music ──> musicBus ────────────────────────┼─> master ─> compressor ─> limiter ─> output (−1.5 dB) ─> destination
  *
  * Mixing note: small laptop/phone speakers reproduce little below ~300 Hz, so melodic and
  * bass parts are voiced with harmonics above that band; the kick is the only sub-heavy part.
@@ -22,6 +22,7 @@
   const AC = root.AudioContext || root.webkitAudioContext;
   const OAC = root.OfflineAudioContext || root.webkitOfflineAudioContext;
   const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  const OUTPUT_HEADROOM = Math.pow(10, -1.5 / 20); // −1.5 dB
 
   /* ================================================================ engine core */
 
@@ -44,9 +45,14 @@
     limiter.ratio.value = 20;
     limiter.attack.value = 0.001;
     limiter.release.value = 0.12;
+    // The limiter's 1 ms attack lets the first transient through near 0 dBFS; a fixed
+    // −1.5 dB output trim keeps peaks below full scale (lossy re-encoding, cheap DACs).
+    const output = ctx.createGain();
+    output.gain.value = OUTPUT_HEADROOM;
     master.connect(compressor);
     compressor.connect(limiter);
-    limiter.connect(ctx.destination);
+    limiter.connect(output);
+    output.connect(ctx.destination);
 
     const sfxBus = ctx.createGain();
     const musicBus = ctx.createGain();
@@ -546,6 +552,24 @@
   let timer = null;
   let settings = null;
   const sampleBuffers = new Map();
+  const pendingSamples = new Set(); // requested before the first gesture created a context
+  const muted = () => !!(settings && settings.get('muted'));
+
+  /** While muted the context is suspended: no synthesis or scheduling runs at all. */
+  function syncSuspend() {
+    if (!engine) return;
+    const idle = muted() || (root.document && root.document.hidden);
+    if (idle && engine.ctx.state === 'running') engine.ctx.suspend().catch(() => {});
+    else if (!idle && engine.ctx.state !== 'running' && engine.ctx.state !== 'closed') resume();
+  }
+
+  /** Resumes and restarts the requested music. Browsers only honour it inside a gesture
+   *  until the page has been activated once, so unlock() calls it on every gesture. */
+  function resume() {
+    engine.ctx.resume().then(() => {
+      if (wanted && engine.seq.name !== wanted) Audio.music(wanted);
+    }).catch(() => {});
+  }
 
   function applyVolumes() {
     if (!engine || !settings) return;
@@ -570,14 +594,9 @@
       settings = store;
       settings.subscribe((key) => {
         if (['muted', 'masterVolume', 'musicVolume', 'sfxVolume'].includes(key)) applyVolumes();
+        if (key === 'muted') syncSuspend();
       });
-      if (root.document) {
-        root.document.addEventListener('visibilitychange', () => {
-          if (!engine) return;
-          if (root.document.hidden) engine.ctx.suspend().catch(() => {});
-          else engine.ctx.resume().catch(() => {});
-        });
-      }
+      if (root.document) root.document.addEventListener('visibilitychange', syncSuspend);
     },
 
     /** Must be called from a user-gesture handler (autoplay policy). Safe to call often. */
@@ -585,17 +604,19 @@
       if (forcedMute || !AC) return;
       try {
         if (!engine) {
+          // iOS: play through the ringer switch like a media app, instead of the default
+          // "ambient" category that silently mutes the whole game.
+          try { if (root.navigator && root.navigator.audioSession) root.navigator.audioSession.type = 'playback'; } catch (e) { /* optional API */ }
           engine = createEngine(new AC({ latencyHint: 'interactive' }));
           applyVolumes();
           timer = setInterval(pump, 30);
+          pendingSamples.forEach(url => Audio.preloadSample(url));
+          pendingSamples.clear();
         }
-        if (engine.ctx.state !== 'running') {
-          engine.ctx.resume().then(() => {
-            if (wanted && engine.seq.name !== wanted) Audio.music(wanted);
-          }).catch(() => {});
-        } else if (wanted && engine.seq.name !== wanted) {
-          Audio.music(wanted);
-        }
+        // Covers a phone call or Siri ('interrupted'/'suspended'): the next tap resumes.
+        if (muted()) { syncSuspend(); return; }
+        if (engine.ctx.state !== 'running') resume();
+        else if (wanted && engine.seq.name !== wanted) Audio.music(wanted);
       } catch (e) {
         engine = null; // audio is optional; never break the game
       }
@@ -629,7 +650,8 @@
      * attach to the existing FX bus so volume, mute and compressor still apply.
      */
     preloadSample(url) {
-      if (!engine || sampleBuffers.has(url)) return;
+      if (!engine) { if (!forcedMute && AC) pendingSamples.add(url); return; }
+      if (sampleBuffers.has(url)) return;
       const { ctx } = engine;
       let outstanding = true;
       const finish = (buffer) => {
