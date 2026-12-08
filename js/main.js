@@ -453,6 +453,8 @@
     if (battle) battle.later(() => Audio.sfx('fight'), 320);
   }
 
+  const touchOnly = () => !!(window.matchMedia && matchMedia('(hover: none) and (pointer: coarse)').matches);
+
   function stageBanner(main, sub = '', ko = false) {
     const el = document.createElement('div');
     el.className = `stage-banner${ko ? ' ko' : ''}`;
@@ -724,6 +726,8 @@
     }
     dom.selectScreen.classList.remove('active');
     dom.battleScreen.classList.add('active');
+    // FIGHT sits far down the select page; start the battle with HUD and arena on screen.
+    window.scrollTo(0, 0);
     dom.battleLog.innerHTML = '<h3>BATTLE LOG</h3>';
     setGameState('battle', { mode: app.mode });
     renderBattle(!usePilot);
@@ -849,7 +853,7 @@
 
   function setPrompt(side) {
     dom.commandTitle.textContent = `${sideLabel(side)} 選擇行動`;
-    dom.commandSub.textContent = app.mode === 'local' && side === 1 ? '請 1P 先不要偷看 2P 的選擇' : '點選或按數字鍵 1–5；技能會顯示 MP 消耗與效果';
+    dom.commandSub.textContent = app.mode === 'local' && side === 1 ? '請 1P 先不要偷看 2P 的選擇' : (touchOnly() ? '點選指令' : '點選或按數字鍵 1–5') + '；技能會顯示 MP 消耗與效果';
     dom.waiting.classList.toggle('show', app.mode === 'local' && side === 1);
     dom.phaseLabel.textContent = 'COMMAND';
     dom.cmdGrid.dataset.side = String(side);
@@ -1077,6 +1081,7 @@
     clearFighterVisualState();
     dom.battleScreen.classList.remove('active');
     dom.selectScreen.classList.add('active');
+    window.scrollTo(0, 0);
     battle = null;
     particles.setAmbient(false);
     particles.clear();

@@ -921,6 +921,7 @@ main {
   font-weight: 1000;
   font-style: italic;
   text-align: center;
+  white-space: nowrap;
   text-shadow: 0 9px 0 rgba(0,0,0,.42),0 0 28px rgba(255,212,92,.35);
   pointer-events: none;
   animation: bannerIn .72s ease forwards;
@@ -3205,6 +3206,9 @@ kbd {
 .portrait > .roster-render { max-width: 85px; max-height: 85px; }
 .big-portrait > .roster-render { max-width: 190px; max-height: 190px; }
 .cutin-art > .roster-render { max-width: 182px; max-height: 182px; }
+/* One definite row, so the render's 100% height follows the box on phones instead of
+   overflowing and being clipped at the bottom. */
+.cutin-art:has(> .roster-render) { grid-template: minmax(0,1fr) / minmax(0,1fr); justify-items: center; }
 .result-portrait > .roster-render { max-width: 144px; max-height: 144px; }
 .pilot-projectile {
   width: clamp(55px, calc(16cqw * var(--pilot-scale,1)), calc(144px * var(--pilot-scale,1)));
@@ -3373,6 +3377,9 @@ kbd {
   .modal.settings .modal-actions { margin-top: 10px; }
   .slider-row { grid-template-columns: 40px 1fr 36px; gap: 6px; }
 }
+
+/* Keeps short phrases ("雙人同機", "· V10") from splitting across lines. */
+.nowrap, .tag { white-space: nowrap; }
 
 /* Shown when scripts are disabled or a script file failed to load. */
 .boot-error {
