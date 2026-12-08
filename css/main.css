@@ -929,6 +929,7 @@ main {
 
 .stage-banner small {
   display: block;
+  animation: fight-in 300ms 220ms cubic-bezier(.2,.9,.3,1.3) both;
   font-size: .24em;
   letter-spacing: .22em;
   color: var(--gold);
@@ -1211,6 +1212,9 @@ main {
     transform: translateX(-4px);
   }
 }
+
+@keyframes fight-in { from { opacity: 0; transform: scale(1.6); } }
+[data-motion="reduced"] .stage-banner small { animation: none; }
 
 @keyframes bannerIn {
   0% {
@@ -3085,7 +3089,9 @@ kbd {
   z-index: 42;
   display: grid;
   place-items: center;
-  background: #132338;
+  background:
+    radial-gradient(ellipse 60% 45% at 50% 62%, rgba(120,190,255,.16), transparent 70%),
+    linear-gradient(#0c1730, #132338 55%, #0b1424);
   color: #dbeafa;
   font-size: 1rem;
   font-weight: 700;
@@ -3103,12 +3109,42 @@ kbd {
 .pilot-stage-image { z-index: -1; }
 .pilot-intro { z-index: 41; background: #132338; }
 .pilot-video-playing > .pilot-intro { z-index: 43; }
+/* The pre-rendered movies are softer than the still arena: a touch of contrast, a
+   vignette and cinema bars keep the eye on the centre and narrow the jump at handoff. */
+.pilot-intro { filter: contrast(1.06) saturate(1.06); }
+.stage.pilot-video-playing::before,
+.stage.pilot-video-playing::after {
+  display: block;
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 44;
+  pointer-events: none;
+}
+.stage.pilot-video-playing::before {
+  background: radial-gradient(ellipse 75% 70% at 50% 56%, transparent 58%, rgba(4,9,18,.5));
+}
+.stage.pilot-video-playing::after {
+  background: linear-gradient(#04070d 0 7%, transparent 7% 93%, #04070d 93%);
+  animation: cinema-bars 420ms ease-out both;
+}
+@keyframes cinema-bars { from { opacity: 0; } }
+.pilot-intro.pilot-intro-out {
+  z-index: 43;
+  opacity: 0;
+  transition: opacity 320ms ease-in;
+}
+/* Handoff: the still arena settles from a slight push-in, masking the last-frame match. */
+.stage[data-pilot="ready"] > .pilot-stage-image { animation: stage-settle 640ms cubic-bezier(.2,.7,.25,1) both; }
+@keyframes stage-settle { from { transform: scale(1.035); } }
+[data-motion="reduced"] .stage[data-pilot="ready"] > .pilot-stage-image,
+[data-motion="reduced"] .stage.pilot-video-playing::after { animation: none; }
 .pilot-video-playing > .pilot-preparation { visibility: hidden; }
 .pilot-skip {
   position: absolute;
   right: 14px;
   bottom: 14px;
-  z-index: 44;
+  z-index: 46;
   min-height: 44px;
   border: 1px solid rgba(226,241,255,.48);
   border-radius: 999px;
@@ -3377,6 +3413,8 @@ kbd {
   .modal.settings .modal-actions { margin-top: 10px; }
   .slider-row { grid-template-columns: 40px 1fr 36px; gap: 6px; }
   .modal.help h2 { font-size: 22px; margin: 0 0 4px; }
+  /* The arena is already short sideways: thinner cinema bars keep the movie readable. */
+  .stage.pilot-video-playing::after { background: linear-gradient(#04070d 0 3.5%, transparent 3.5% 96.5%, #04070d 96.5%); }
   .help-grid ul { line-height: 1.4; }
   .modal.help .modal-actions { margin-top: 8px; }
 }
