@@ -25,6 +25,8 @@
 </head>
 <body>
 <a class="skip-link" href="#main">跳到主要內容</a>
+<noscript><div class="boot-error">萌獸鬥技場需要啟用 JavaScript 才能遊玩。</div></noscript>
+<div id="bootError" class="boot-error" role="alert" hidden>遊戲沒有完整載入，請重新整理頁面；若仍失敗，請改用最新版 Chrome、Edge、Firefox 或 Safari。</div>
 <div class="app">
   <header class="topbar">
     <div class="brand">BEAST <b>FIGHTER</b> <span class="brand-sub">// TURN-BASED ARCADE</span></div>
@@ -194,5 +196,6 @@
 <script src="js/render/intro-plans.js"></script>
 <script src="js/render/pilot.js?v=10.4.0"></script>
 <script src="js/main.js"></script>
+<script>if (!document.documentElement.dataset.gameState) document.getElementById('bootError').hidden = false;</script>
 </body>
 </html>

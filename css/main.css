@@ -2293,6 +2293,19 @@ main {
   display: none;
 }
 
+/* Before main.js applies the saved preference (or if it fails to load), honour the
+   system setting directly. Once data-motion is set, the player's choice wins. */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion]) *,
+  :root:not([data-motion]) *::before,
+  :root:not([data-motion]) *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 /* ======================================================================
    V10 interface
    ====================================================================== */
@@ -3258,4 +3271,32 @@ kbd {
     letter-spacing: .04em;
     white-space: nowrap;
   }
+}
+
+/* Touch screens: small controls get a 44 px hit area (WCAG 2.5.5 / platform guidelines)
+   without changing their mouse-sized look on desktop. */
+@media (pointer: coarse) {
+  .mini,
+  .ghost.icon {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+/* Shown when scripts are disabled or a script file failed to load. */
+.boot-error {
+  position: fixed;
+  inset: auto 12px 12px;
+  z-index: 9999;
+  padding: 14px 16px;
+  border: 1px solid var(--gold, #f5c542);
+  border-radius: 12px;
+  background: #151b2f;
+  color: #f4f1ea;
+  font: 600 15px/1.5 system-ui, sans-serif;
+  text-align: center;
+}
+
+.boot-error[hidden] {
+  display: none;
 }

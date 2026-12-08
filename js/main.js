@@ -1081,11 +1081,21 @@
   const OVERLAYS = () => [dom.resultOverlay, dom.refOverlay, dom.settingsOverlay, dom.helpOverlay];
   const overlayStack = [];
 
+  /** Makes everything behind the top dialog inert, so screen readers, Tab and clicks
+   *  can't reach the page underneath (aria-modal alone isn't enforced by browsers). */
+  function syncInert() {
+    const top = topOverlay();
+    [$('.skip-link'), $('.app'), ...OVERLAYS()].forEach((node) => {
+      if (node) node.inert = !!top && node !== top;
+    });
+  }
+
   /** Opens a modal dialog, remembers the trigger and moves focus inside. */
   function openOverlay(el, focusEl) {
     if (!el.classList.contains('show')) {
       overlayStack.push({ el, returnTo: document.activeElement });
       el.classList.add('show');
+      syncInert();
     }
     const target = focusEl || el.querySelector('button, input, a[href]');
     if (target) setTimeout(() => target.focus({ preventScroll: true }), 30);
@@ -1096,12 +1106,14 @@
     el.classList.remove('show');
     const i = overlayStack.findIndex((o) => o.el === el);
     const entry = i >= 0 ? overlayStack.splice(i, 1)[0] : null;
+    syncInert();
     if (entry && entry.returnTo && document.contains(entry.returnTo)) entry.returnTo.focus({ preventScroll: true });
   }
 
   function closeAllOverlays() {
     OVERLAYS().forEach((el) => el.classList.remove('show'));
     overlayStack.length = 0;
+    syncInert();
   }
 
   const topOverlay = () => (overlayStack.length ? overlayStack[overlayStack.length - 1].el : null);
@@ -1114,7 +1126,8 @@
     if (!items.length) return;
     const first = items[0];
     const last = items[items.length - 1];
-    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    if (!el.contains(document.activeElement)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+    else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   }
 
