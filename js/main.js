@@ -417,11 +417,17 @@
     currentFrame[side] = frameIndex;
   }
 
+  // One pending removal per element+class: a newer restart must not be cut short by
+  // the timer of the effect it replaced.
+  const classTimers = new WeakMap();
   function restartClass(el, cls, duration) {
+    const timers = classTimers.get(el) || new Map();
+    classTimers.set(el, timers);
+    clearTimeout(timers.get(cls));
     el.classList.remove(cls);
     void el.offsetWidth; // force reflow so the animation restarts
     el.classList.add(cls);
-    setTimeout(() => el.classList.remove(cls), duration);
+    timers.set(cls, setTimeout(() => { timers.delete(cls); el.classList.remove(cls); }, duration));
   }
 
   const reducedMotion = () => Settings.prefersReducedMotion();
@@ -471,12 +477,14 @@
     return hit ? hit[1] : 'rgba(255,255,255,.32)';
   }
 
+  let cinematicTimer = 0;
   function cinematicStage(side, duration = 640, ko = false) {
     if (reducedMotion()) return;
     dom.stage.classList.remove('zoom-left', 'zoom-right', 'ko-freeze');
     void dom.stage.offsetWidth;
     dom.stage.classList.add(ko ? 'ko-freeze' : side === 0 ? 'zoom-left' : 'zoom-right');
-    setTimeout(() => dom.stage.classList.remove('zoom-left', 'zoom-right', 'ko-freeze'), duration);
+    clearTimeout(cinematicTimer); // an earlier, shorter zoom must not end this one early
+    cinematicTimer = setTimeout(() => dom.stage.classList.remove('zoom-left', 'zoom-right', 'ko-freeze'), duration);
   }
 
   function spawnTransient(className, setup, lifetime) {
