@@ -227,12 +227,15 @@
           const drop = () => { video.pause(); video.replaceChildren(); video.load(); video.remove(); };
           stage.classList.remove('pilot-video-playing');
           if (fade) {
+            // The movie fades to the empty arena first; only then do the fighters step
+            // in and ROUND appear, so no half-transparent movie frame doubles them.
             video.pause();
             video.classList.add('pilot-intro-out');
-            const timer = setTimeout(drop, INTRO_FADE);
-            signal.addEventListener('abort', () => { clearTimeout(timer); drop(); }, { once: true });
-          } else drop();
-          resolve();
+            stage.classList.add('pilot-handoff');
+            const finish = () => { clearTimeout(timer); drop(); stage.classList.remove('pilot-handoff'); resolve(); };
+            const timer = setTimeout(finish, INTRO_FADE);
+            signal.addEventListener('abort', finish, { once: true });
+          } else { drop(); resolve(); }
         };
         const onPlaying = () => {
           if (completed) return;
@@ -297,7 +300,7 @@
       delete stage.dataset.pilot;
       delete stage.dataset.arena;
       delete stage.dataset.introStyle;
-      stage.classList.remove('pilot-video-playing');
+      stage.classList.remove('pilot-video-playing', 'pilot-handoff');
       root.document.documentElement.dataset.art = 'classic';
       images.clear();
     }

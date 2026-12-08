@@ -3112,8 +3112,8 @@ kbd {
 /* The pre-rendered movies are softer than the still arena: a touch of contrast, a
    vignette and cinema bars keep the eye on the centre and narrow the jump at handoff. */
 .pilot-intro { filter: contrast(1.06) saturate(1.06); }
-.stage.pilot-video-playing::before,
-.stage.pilot-video-playing::after {
+.stage:is(.pilot-video-playing,.pilot-handoff)::before,
+.stage:is(.pilot-video-playing,.pilot-handoff)::after {
   display: block;
   content: '';
   position: absolute;
@@ -3121,24 +3121,27 @@ kbd {
   z-index: 44;
   pointer-events: none;
 }
-.stage.pilot-video-playing::before {
+.stage:is(.pilot-video-playing,.pilot-handoff)::before {
   background: radial-gradient(ellipse 75% 70% at 50% 56%, transparent 58%, rgba(4,9,18,.5));
 }
-.stage.pilot-video-playing::after {
+.stage:is(.pilot-video-playing,.pilot-handoff)::after {
   background: linear-gradient(#04070d 0 7%, transparent 7% 93%, #04070d 93%);
   animation: cinema-bars 420ms ease-out both;
 }
 @keyframes cinema-bars { from { opacity: 0; } }
+/* Bars and vignette leave with the movie instead of snapping the frame open. */
+.stage.pilot-handoff::before,
+.stage.pilot-handoff::after { animation: cinema-out 320ms ease-in both; }
+@keyframes cinema-out { to { opacity: 0; } }
+.pilot-handoff > .pilot-preparation { visibility: hidden; }
 .pilot-intro.pilot-intro-out {
   z-index: 43;
   opacity: 0;
   transition: opacity 320ms ease-in;
 }
 /* Handoff: the still arena settles from a slight push-in, masking the last-frame match. */
-.stage[data-pilot="ready"] > .pilot-stage-image { animation: stage-settle 640ms cubic-bezier(.2,.7,.25,1) both; }
+.stage:is(.pilot-handoff,[data-pilot="ready"]) > .pilot-stage-image { animation: stage-settle 640ms cubic-bezier(.2,.7,.25,1) both; }
 @keyframes stage-settle { from { transform: scale(1.035); } }
-/* ROUND/FIGHT reads over the fading movie rather than through it. */
-.stage[data-pilot="ready"] > .stage-banner { z-index: 45; }
 [data-motion="reduced"] .stage[data-pilot="ready"] > .pilot-stage-image,
 [data-motion="reduced"] .stage.pilot-video-playing::after { animation: none; }
 .pilot-video-playing > .pilot-preparation { visibility: hidden; }
@@ -3158,6 +3161,18 @@ kbd {
   cursor: pointer;
 }
 .pilot-skip:focus-visible { outline: 3px solid #9fefff; outline-offset: 2px; }
+/* On phones the skip control is a light chip over the lower cinema bar, not a dark slab
+   over the arena; it keeps a 44px touch height. */
+@media (max-width: 600px), (orientation: landscape) and (max-height: 500px) {
+  .pilot-skip {
+    right: 10px;
+    bottom: 6px;
+    padding: 0 12px;
+    font-size: 12px;
+    background: rgba(8,23,37,.55);
+    border-color: rgba(226,241,255,.32);
+  }
+}
 .pilot-stage-image[hidden], .pilot-projectile[hidden],
 .pilot-model > img[hidden] { display: none; }
 
@@ -3368,8 +3383,8 @@ kbd {
   .hud { gap: 8px; }
   .hud-side { padding: 5px 10px; border-radius: 11px; }
   .fighter-name { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .bars { gap: 3px; margin-top: 3px; }
-  .bar { height: 12px; }
+  .bars { gap: 2px; margin-top: 3px; }
+  .bar { height: 14px; }
   .round-box { min-width: 70px; }
   .round-box .turn { font-size: 14px; }
   .stage,
@@ -3416,7 +3431,7 @@ kbd {
   .slider-row { grid-template-columns: 40px 1fr 36px; gap: 6px; }
   .modal.help h2 { font-size: 22px; margin: 0 0 4px; }
   /* The arena is already short sideways: thinner cinema bars keep the movie readable. */
-  .stage.pilot-video-playing::after { background: linear-gradient(#04070d 0 3.5%, transparent 3.5% 96.5%, #04070d 96.5%); }
+  .stage:is(.pilot-video-playing,.pilot-handoff)::after { background: linear-gradient(#04070d 0 3.5%, transparent 3.5% 96.5%, #04070d 96.5%); }
   .help-grid ul { line-height: 1.4; }
   .modal.help .modal-actions { margin-top: 8px; }
 }
