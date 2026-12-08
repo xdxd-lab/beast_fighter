@@ -3141,7 +3141,7 @@ kbd {
 }
 /* Handoff: the still arena settles from a slight push-in, masking the last-frame match. */
 .stage:is(.pilot-handoff,[data-pilot="ready"]) > .pilot-stage-image { animation: stage-settle 640ms cubic-bezier(.2,.7,.25,1) both; }
-@keyframes stage-settle { from { transform: scale(1.035); filter: blur(1.2px); } }
+@keyframes stage-settle { from { transform: scale(1.035); } }
 [data-motion="reduced"] .stage[data-pilot="ready"] > .pilot-stage-image,
 [data-motion="reduced"] .stage.pilot-video-playing::after { animation: none; }
 .pilot-video-playing > .pilot-preparation { visibility: hidden; }
