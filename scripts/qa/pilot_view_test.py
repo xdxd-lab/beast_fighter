@@ -48,7 +48,13 @@ def server():
             except (BrokenPipeError, ConnectionResetError):
                 pass  # Expected when an intro is cancelled mid-download.
 
-    with ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, directory=ROOT)) as httpd:
+    # The default listen backlog of 5 overflows when Chrome opens its parallel script
+    # connections; on macOS the dropped SYNs retry seconds later, so a page could still
+    # be missing main.js (or fall back to classic art) when the first check ran.
+    class Server(ThreadingHTTPServer):
+        request_queue_size = 128
+
+    with Server(("127.0.0.1", 0), partial(Handler, directory=ROOT)) as httpd:
         thread = Thread(target=httpd.serve_forever, daemon=True)
         thread.start()
         try:
