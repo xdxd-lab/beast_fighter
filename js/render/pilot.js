@@ -27,7 +27,7 @@
   // Version the stage and both video sources together so older cached artwork
   // cannot reappear at the transition from the opening into a new arena.
   const arenaMedia = path => path + '?v=10.4.0';
-  const ASSET_WAIT = 6500, INTRO_START_WAIT = 2400, INTRO_PLAY_WAIT = 3200;
+  const ASSET_WAIT = 6500, INTRO_START_WAIT = 2400, INTRO_PLAY_WAIT = 3200, INTRO_FADE = 320;
   const fighterPath = (fighter, pose) =>
     'fighters/' + fighter.character.id + '-' + (fighter.paletteIndex ? 'b' : 'a') + '-' + pose;
   const skillBarrier = (skill) => skill.type === 'guard' ? 'guard' :
@@ -219,9 +219,23 @@
           document.removeEventListener('keydown', onKey, true);
           document.removeEventListener('visibilitychange', onVisibility);
           clearTimeout(timeout);
-          video.pause(); video.replaceChildren(); video.load(); video.remove(); skip.remove();
+          skip.remove();
+          // A movie that showed frames fades over the ready stage instead of cutting away;
+          // reset, a hidden tab or reduced motion still remove it at once.
+          const fade = stage.classList.contains('pilot-video-playing') && !signal.aborted && !document.hidden &&
+            document.documentElement.dataset.motion !== 'reduced';
+          const drop = () => { video.pause(); video.replaceChildren(); video.load(); video.remove(); };
           stage.classList.remove('pilot-video-playing');
-          resolve();
+          if (fade) {
+            // The movie fades to the empty arena first; only then do the fighters step
+            // in and ROUND appear, so no half-transparent movie frame doubles them.
+            video.pause();
+            video.classList.add('pilot-intro-out');
+            stage.classList.add('pilot-handoff');
+            const finish = () => { clearTimeout(timer); drop(); stage.classList.remove('pilot-handoff'); resolve(); };
+            const timer = setTimeout(finish, INTRO_FADE);
+            signal.addEventListener('abort', finish, { once: true });
+          } else { drop(); resolve(); }
         };
         const onPlaying = () => {
           if (completed) return;
@@ -286,7 +300,7 @@
       delete stage.dataset.pilot;
       delete stage.dataset.arena;
       delete stage.dataset.introStyle;
-      stage.classList.remove('pilot-video-playing');
+      stage.classList.remove('pilot-video-playing', 'pilot-handoff');
       root.document.documentElement.dataset.art = 'classic';
       images.clear();
     }

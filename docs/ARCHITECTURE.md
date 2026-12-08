@@ -81,14 +81,33 @@ resolveRound()
 
 - **舞台**：DOM（角色 SVG、橫幅、cut-in）、一層常駐的特效 SVG（每步只替換 `<g>` 內容），加上一層 Canvas 粒子。
 - **合成成本**：舞台宣告 `contain: layout paint` 與 `isolation: isolate`，角色只提升 `transform`；HP／MP 條用 `scaleX`；畫面內的元素不使用 `backdrop-filter`。
-- **品質分級**：`html[data-quality]` 為 `high` 或 `low`。`low` 由 CSS 關閉混色、背景模糊與掃描線，由 JS 略過殘影並縮小粒子上限。設定為「自動」時，粒子系統偵測到平均每格超過約 24 ms，就會自動切到 `low`。
-- **減少動態效果**：`html[data-motion="reduced"]` 由 CSS 停用閃光與待機循環動畫；畫面震動、鏡頭推近與殘影則在 JS 端略過，粒子數量也會減少。
+- **品質分級**：`html[data-quality]` 為 `high` 或 `low`。`low` 由 CSS 關閉混色、背景模糊與掃描線，由 JS 略過殘影並縮小粒子上限。設定為「自動」時，粒子系統以 90 格為一個量測窗，連續兩個窗的平均每格都超過約 24 ms 才會切到 `low`；超過 100 ms 的格（分頁切回、暫停）不列入，避免一次卡頓就讓整場降級。
+- **減少動態效果**：`html[data-motion="reduced"]` 由 CSS 停用閃光與待機循環動畫；畫面震動、鏡頭推近與殘影則在 JS 端略過，粒子數量也會減少。`main.js` 套用設定前，CSS 直接依系統的 `prefers-reduced-motion` 縮短動畫。
+- **效果計時器**：震動與鏡頭推近的移除計時器每種只保留一個，新效果重新開始時會取消舊計時器，連續命中不會把後一次效果提早切掉。
+
+### 多執行緒評估（不採用）
+
+2026-12 檢診時評估過 Web Worker、`OffscreenCanvas` 與 `SharedArrayBuffer`，結論是都不採用：
+
+- **主執行緒沒有瓶頸**：CPU 觀戰（seed=1、4 倍速）491 格，每格中位數 16.7 ms、p99 16.8 ms（即 60 Hz 的 vsync），long task 0 次，JS heap 2–4 MB。
+- **戰鬥引擎**：每回合只有幾十次整數運算，搬到 Worker 的訊息往返成本比計算本身大，也會讓同一個 seed 的重播多一層非同步。
+- **粒子 Canvas**：粒子數有上限，上面的量測已包含粒子繪製且沒有掉格；`OffscreenCanvas` 在舊版 Safari 不可用，仍須保留主執行緒版本，收益不足以抵銷維護兩套路徑。
+- **圖片解碼**：已用 `img.decode()` 在瀏覽器自己的解碼執行緒完成，不佔主執行緒。
+- **`SharedArrayBuffer`**：需要 COOP／COEP 標頭，GitHub Pages 無法設定，因此一律不依賴。
+
+之後若加入重運算（例如更深的 CPU 搜尋），應先量到 long task，再以「Worker 可用就用、否則留在主執行緒」的方式加入。
+
+## 無障礙
+
+- 對話框開啟時，頁面其餘部分與其他對話框設為 `inert`；焦點在對話框外時按 Tab 會回到對話框內。
+- 觸控裝置（`pointer: coarse`）上的小按鈕至少 44×44 px。
+- 停用 JavaScript 時顯示 `<noscript>` 說明；腳本沒有正常啟動時顯示重新整理提示。
 
 ## 測試策略
 
 | 層級 | 工具 | 涵蓋範圍 |
 | --- | --- | --- |
-| 單元 | `node --test tests/*.test.js`（49 項） | 角色資料完整性、RNG、回合順序、傷害公式、被動、狀態、勝負、CPU AI、重播一致性、36 組對戰都能結束；擂台、開場運鏡、圖包索引與版本標示 |
+| 單元 | `node --test tests/*.test.js`（50 項） | 角色資料完整性、RNG、回合順序、傷害公式、被動、狀態、勝負、CPU AI、重播一致性、36 組對戰都能結束、720 場固定 seed 對戰結果的雜湊與 v10.5.0 一致（`seed-parity.test.js`）；擂台、開場運鏡、圖包索引與版本標示 |
 | 端到端 | `scripts/qa/smoke_test.py`（headless Chrome，透過 CDP 控制） | 選角、觀戰打到結算、純鍵盤對戰、中途重開、console 錯誤、390 px 版面 |
 | 端到端 | `pilot_view_test.py`、`arena_picker_test.py`、`select_detail_test.py`、`jelly_shields_test.py` | 3D 美術冷啟動與回退、右側角色朝向、場景選擇與懶載入、320–390 px 選角詳情、護盾數值 |
 | 素材 | `scripts/qa/render_assets.py` | 經本機 HTTP 伺服器重新產生 favicon PNG、分享預覽圖與 README 圖片 |

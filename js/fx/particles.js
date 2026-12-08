@@ -240,14 +240,19 @@
       }
     }
 
-    /** Auto quality: step down if the average frame time stays above ~24 ms. */
+    /** Auto quality: step down if the average frame time stays above ~24 ms for two
+     *  consecutive 90-frame windows. One-off stalls (GC, a tab switch, a dropped frame
+     *  burst) no longer lock a fast device into low quality for the session. */
+    let slowWindows = 0;
     function trackPerformance(dt) {
-      if (!auto || quality === 'low' || alive.length < 40) { frameTimes.length = 0; return; }
+      if (!auto || quality === 'low' || alive.length < 40) { frameTimes.length = 0; slowWindows = 0; return; }
+      if (dt > 0.1) return; // a paused or backgrounded frame says nothing about rendering cost
       frameTimes.push(dt);
       if (frameTimes.length < 90) return;
       const avg = frameTimes.reduce((s, v) => s + v, 0) / frameTimes.length;
       frameTimes.length = 0;
-      if (avg > 0.024) {
+      slowWindows = avg > 0.024 ? slowWindows + 1 : 0;
+      if (slowWindows >= 2) {
         quality = 'low';
         document.documentElement.dataset.quality = 'low';
         root.dispatchEvent(new CustomEvent('beastbrawl:quality', { detail: { quality, reason: 'auto' } }));

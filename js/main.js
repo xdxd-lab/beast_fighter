@@ -417,11 +417,17 @@
     currentFrame[side] = frameIndex;
   }
 
+  // One pending removal per element+class: a newer restart must not be cut short by
+  // the timer of the effect it replaced.
+  const classTimers = new WeakMap();
   function restartClass(el, cls, duration) {
+    const timers = classTimers.get(el) || new Map();
+    classTimers.set(el, timers);
+    clearTimeout(timers.get(cls));
     el.classList.remove(cls);
     void el.offsetWidth; // force reflow so the animation restarts
     el.classList.add(cls);
-    setTimeout(() => el.classList.remove(cls), duration);
+    timers.set(cls, setTimeout(() => { timers.delete(cls); el.classList.remove(cls); }, duration));
   }
 
   const reducedMotion = () => Settings.prefersReducedMotion();
@@ -447,6 +453,8 @@
     if (battle) battle.later(() => Audio.sfx('fight'), 320);
   }
 
+  const touchOnly = () => !!(window.matchMedia && matchMedia('(hover: none) and (pointer: coarse)').matches);
+
   function stageBanner(main, sub = '', ko = false) {
     const el = document.createElement('div');
     el.className = `stage-banner${ko ? ' ko' : ''}`;
@@ -471,12 +479,14 @@
     return hit ? hit[1] : 'rgba(255,255,255,.32)';
   }
 
+  let cinematicTimer = 0;
   function cinematicStage(side, duration = 640, ko = false) {
     if (reducedMotion()) return;
     dom.stage.classList.remove('zoom-left', 'zoom-right', 'ko-freeze');
     void dom.stage.offsetWidth;
     dom.stage.classList.add(ko ? 'ko-freeze' : side === 0 ? 'zoom-left' : 'zoom-right');
-    setTimeout(() => dom.stage.classList.remove('zoom-left', 'zoom-right', 'ko-freeze'), duration);
+    clearTimeout(cinematicTimer); // an earlier, shorter zoom must not end this one early
+    cinematicTimer = setTimeout(() => dom.stage.classList.remove('zoom-left', 'zoom-right', 'ko-freeze'), duration);
   }
 
   function spawnTransient(className, setup, lifetime) {
@@ -716,6 +726,8 @@
     }
     dom.selectScreen.classList.remove('active');
     dom.battleScreen.classList.add('active');
+    // FIGHT sits far down the select page; start the battle with HUD and arena on screen.
+    window.scrollTo(0, 0);
     dom.battleLog.innerHTML = '<h3>BATTLE LOG</h3>';
     setGameState('battle', { mode: app.mode });
     renderBattle(!usePilot);
@@ -841,7 +853,7 @@
 
   function setPrompt(side) {
     dom.commandTitle.textContent = `${sideLabel(side)} 選擇行動`;
-    dom.commandSub.textContent = app.mode === 'local' && side === 1 ? '請 1P 先不要偷看 2P 的選擇' : '點選或按數字鍵 1–5；技能會顯示 MP 消耗與效果';
+    dom.commandSub.textContent = app.mode === 'local' && side === 1 ? '請 1P 先不要偷看 2P 的選擇' : (touchOnly() ? '點選指令' : '點選或按數字鍵 1–5') + '；技能會顯示 MP 消耗與效果';
     dom.waiting.classList.toggle('show', app.mode === 'local' && side === 1);
     dom.phaseLabel.textContent = 'COMMAND';
     dom.cmdGrid.dataset.side = String(side);
@@ -1069,6 +1081,7 @@
     clearFighterVisualState();
     dom.battleScreen.classList.remove('active');
     dom.selectScreen.classList.add('active');
+    window.scrollTo(0, 0);
     battle = null;
     particles.setAmbient(false);
     particles.clear();
@@ -1081,11 +1094,21 @@
   const OVERLAYS = () => [dom.resultOverlay, dom.refOverlay, dom.settingsOverlay, dom.helpOverlay];
   const overlayStack = [];
 
+  /** Makes everything behind the top dialog inert, so screen readers, Tab and clicks
+   *  can't reach the page underneath (aria-modal alone isn't enforced by browsers). */
+  function syncInert() {
+    const top = topOverlay();
+    [$('.skip-link'), $('.app'), ...OVERLAYS()].forEach((node) => {
+      if (node) node.inert = !!top && node !== top;
+    });
+  }
+
   /** Opens a modal dialog, remembers the trigger and moves focus inside. */
   function openOverlay(el, focusEl) {
     if (!el.classList.contains('show')) {
       overlayStack.push({ el, returnTo: document.activeElement });
       el.classList.add('show');
+      syncInert();
     }
     const target = focusEl || el.querySelector('button, input, a[href]');
     if (target) setTimeout(() => target.focus({ preventScroll: true }), 30);
@@ -1096,12 +1119,14 @@
     el.classList.remove('show');
     const i = overlayStack.findIndex((o) => o.el === el);
     const entry = i >= 0 ? overlayStack.splice(i, 1)[0] : null;
+    syncInert();
     if (entry && entry.returnTo && document.contains(entry.returnTo)) entry.returnTo.focus({ preventScroll: true });
   }
 
   function closeAllOverlays() {
     OVERLAYS().forEach((el) => el.classList.remove('show'));
     overlayStack.length = 0;
+    syncInert();
   }
 
   const topOverlay = () => (overlayStack.length ? overlayStack[overlayStack.length - 1].el : null);
@@ -1114,7 +1139,8 @@
     if (!items.length) return;
     const first = items[0];
     const last = items[items.length - 1];
-    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    if (!el.contains(document.activeElement)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+    else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   }
 
