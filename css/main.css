@@ -3132,6 +3132,17 @@ kbd {
 .stage[data-pilot="ready"] { container-type: inline-size; }
 .stage[data-pilot="ready"] .pilot-model.left { left: 12%; }
 .stage[data-pilot="ready"] .pilot-model.right { right: 12%; }
+/* The intro movie shows an empty arena; when it hands off, the fighters step in from
+   their sides instead of popping into the final frame. `translate` composes with the
+   pose transforms that JS sets, so the entrance never fights a cast or hit. */
+.stage[data-pilot="ready"] .pilot-model { animation: pilot-enter 380ms cubic-bezier(.2,.8,.25,1) both; }
+.stage[data-pilot="ready"] .pilot-model.left { --enter-from: -36%; }
+.stage[data-pilot="ready"] .pilot-model.right { --enter-from: 36%; animation-delay: 70ms; }
+@keyframes pilot-enter {
+  from { translate: var(--enter-from, 0) 0; opacity: 0; }
+  to { translate: 0 0; opacity: 1; }
+}
+[data-motion="reduced"] .stage[data-pilot="ready"] .pilot-model { animation: none; }
 .pilot-model > :is(.fighter-figure,.expression,.pose-icon) { display: none; }
 .pilot-model.pilot-has-barrier > :is(.guard-barrier,.shield-bubble) { display: none; }
 .pilot-model > .pilot-fighter {
