@@ -3193,7 +3193,7 @@ kbd {
 .stage[data-pilot="ready"] .pilot-model.left { --enter-from: -36%; }
 .stage[data-pilot="ready"] .pilot-model.right { --enter-from: 36%; animation-delay: 70ms; }
 @keyframes pilot-enter {
-  from { translate: var(--enter-from, 0) 0; opacity: 0; }
+  from { translate: var(--enter-from, 0) 8px; opacity: 0; }
   to { translate: 0 0; opacity: 1; }
 }
 [data-motion="reduced"] .stage[data-pilot="ready"] .pilot-model { animation: none; }
@@ -3468,3 +3468,16 @@ kbd {
 .boot-error[hidden] {
   display: none;
 }
+
+/* While the intro plays, the empty command area shows a quiet placeholder row the
+   size of the buttons that will replace it, rather than a blank panel. */
+.battle-wrap:has(#stage[data-pilot="loading"]) .cmd-grid:empty::before {
+  content: '';
+  grid-column: 1 / -1;
+  height: 64px;
+  border-radius: 14px;
+  background: linear-gradient(100deg, rgba(255,255,255,.035) 30%, rgba(255,255,255,.08) 50%, rgba(255,255,255,.035) 70%) 0 0 / 300% 100%;
+  animation: cmd-placeholder 1.6s linear infinite;
+}
+@keyframes cmd-placeholder { from { background-position: 100% 0; } to { background-position: 0 0; } }
+[data-motion="reduced"] .battle-wrap:has(#stage[data-pilot="loading"]) .cmd-grid:empty::before { animation: none; }
