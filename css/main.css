@@ -3292,6 +3292,86 @@ kbd {
     min-height: 44px;
     min-width: 44px;
   }
+  .segmented span,
+  .palette {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+/* Narrow phones: names truncate instead of touching the round box, and the wordmark
+   keeps clear of the sound button. */
+@media (max-width: 400px) {
+  .hud { gap: 6px; }
+  .hud-side { padding: 7px 8px; }
+  .round-box { min-width: 58px; }
+  .fighter-name { font-size: 11px; }
+  .topbar { gap: 8px; }
+  .top-actions { gap: 4px; }
+  .top-actions .ghost { padding: 8px 9px; white-space: nowrap; }
+}
+@media (max-width: 340px) {
+  .top-actions .ghost { white-space: normal; }
+}
+
+/* Phones held sideways (e.g. 844x390): the bar, HUD and arena share the short height, so
+   the fighters and the bars are on screen together; commands and the log follow below. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .topbar { height: 46px; }
+  main { padding: 6px 12px 12px; }
+  .battle-wrap { min-height: 0; gap: 6px; }
+  .hud { gap: 8px; }
+  .hud-side { padding: 5px 10px; border-radius: 11px; }
+  .fighter-name { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bars { gap: 3px; margin-top: 3px; }
+  .bar { height: 12px; }
+  .round-box { min-width: 70px; }
+  .round-box .turn { font-size: 14px; }
+  .stage,
+  .stage:is([data-pilot="loading"],[data-pilot="ready"]) {
+    --stage-h: max(210px, calc(100vh - 138px));
+    height: var(--stage-h);
+  }
+  @supports (height: 100svh) {
+    .stage,
+    .stage:is([data-pilot="loading"],[data-pilot="ready"]) { --stage-h: max(210px, calc(100svh - 138px)); }
+  }
+  .stage[data-pilot="ready"] .pilot-model { --pilot-size: min(30cqw, calc(var(--stage-h) * .78)); bottom: 11%; }
+  .moon { width: 110px; height: 110px; }
+  .fighter { width: 170px; height: 180px; bottom: 34px; }
+  .fighter > .fighter-figure > svg { width: 160px; height: 160px; }
+  .cutin-art { height: 110px; }
+  /* Dialogs: lay out side by side so the action buttons fit without scrolling. */
+  .overlay { padding: 8px; }
+  .modal { padding: 14px 18px; border-radius: 16px; max-height: calc(100vh - 16px); }
+  .modal.result {
+    width: min(760px, 100%);
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+    column-gap: 18px;
+    align-items: center;
+  }
+  .modal.result > * { grid-column: 2; }
+  .modal.result > .result-portrait { grid-column: 1; grid-row: 1 / span 5; width: 120px; height: 120px; }
+  .modal.result h2 { font-size: 30px; margin: 0; }
+  .modal.result p { margin: 4px 0; }
+  .result-stats th, .result-stats td { padding: 3px 8px; }
+  .modal.result .modal-actions { margin-top: 8px; }
+  .modal.settings {
+    width: min(780px, 100%);
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 12px;
+    align-items: start;
+  }
+  .modal.settings > :is(.eyebrow, h2, .modal-actions) { grid-column: 1 / -1; }
+  .modal.settings h2 { font-size: 22px; margin: 0; }
+  .modal.settings fieldset { margin-top: 6px; padding: 6px 10px 10px; }
+  .modal.settings .modal-actions { margin-top: 10px; }
+  .slider-row { grid-template-columns: 40px 1fr 36px; gap: 6px; }
 }
 
 /* Shown when scripts are disabled or a script file failed to load. */
