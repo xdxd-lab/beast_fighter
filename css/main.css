@@ -3378,6 +3378,18 @@ kbd {
   .slider-row { grid-template-columns: 40px 1fr 36px; gap: 6px; }
 }
 
+/* FIGHT stays reachable from the top of the long select page: the row docks to the
+   bottom edge while the roster scrolls, then settles in place at the end. */
+#selectScreen > .start-row {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  margin: 16px -8px 0;
+  padding: 10px 8px calc(10px + env(safe-area-inset-bottom, 0px));
+  align-items: center;
+  background: linear-gradient(rgba(8,12,24,0), rgba(8,12,24,.86) 30%);
+}
+
 /* Keeps short phrases ("雙人同機", "· V10") from splitting across lines. */
 .nowrap, .tag { white-space: nowrap; }
 
