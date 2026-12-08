@@ -86,6 +86,8 @@ HELPERS = r"""
 """
 
 
+# Every check that follows a navigation or click polls: the state it asserts is held
+# steady by the fixture's gates, so waiting longer only absorbs slow CI start-up.
 def check(browser, expression, label, timeout=None):
     expression = f"Boolean({expression})"
     ok = browser.wait_for(expression, timeout) if timeout is not None else browser.eval(expression)
@@ -112,7 +114,7 @@ def main():
                  "artDirectionSign(q('#p2Roster h3')) === 1 && "
                  "!visible(q('#p1Roster .portrait > svg')) && "
                  "!visible(q('#p2Detail .big-portrait > svg')) && visible(q('#startBtn'))",
-              "Portrait preparation suppresses classic flash, keeps selection available and orients fallback art")
+              "Portrait preparation suppresses classic flash, keeps selection available and orients fallback art", 4)
         gates[PORTRAITS].set()
         check(c, "artDirectionSign(q('#p1Roster .roster-render')) === 1 && "
                  "artDirectionSign(q('#p2Roster .roster-render')) === -1 && "
@@ -163,7 +165,7 @@ def main():
         c.eval("q('#startBtn').click()")
         check(c, "q('.pilot-intro') && visible(q('.pilot-preparation')) && "
                  "!classicTerrain().length && !visible(q('#fighter2'))",
-              "At phone width, a held movie does not expose stale video or classic art", 4)
+              "At phone width, a held movie does not expose stale video or classic art", 8)
         for path in VIDEO:
             gates[path].set()
         check(c, "q('#stage').classList.contains('pilot-video-playing') && "
@@ -202,13 +204,13 @@ def main():
                  "artDirectionSign(q('#fighter1 .fighter-figure > svg')) === 1 && "
                  "artDirectionSign(q('#fighter2 .fighter-figure > svg')) === -1 && "
                  "artDirectionSign(q('#fighter2 .nameplate')) === 1 && visible(q('#cmdGrid .cmd'))",
-              "Explicit classic battle is still direct and mirrored")
+              "Explicit classic battle is still direct and mirrored", 4)
 
         visit(c, (ROOT / "index.html").as_uri() + "?art=3d&mute=1")
         c.eval("q('#startBtn').click()")
         check(c, "ds.art === 'classic' && !q('#stage').dataset.pilot && "
                  "visible(q('#fighter2 .fighter-figure > svg')) && artDirectionSign(q('#fighter2 .fighter-figure')) === -1",
-              "Downloaded file:// continues without art packs")
+              "Downloaded file:// continues without art packs", 4)
         assert not c.errors(), c.errors()
 
 

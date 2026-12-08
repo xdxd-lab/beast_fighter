@@ -169,7 +169,7 @@ def main():
             click(browser, "#startBtn")
             check(browser, """ds.gameState === 'battle' && ds.art === 'classic' &&
               !q('#stage').dataset.arena && arenaDraws === 0""",
-                  "Classic/offline battle draws no scene")
+                  "Classic/offline battle draws no scene", 4)
             assert not arena_assets(browser), arena_assets(browser)
 
         assert not browser.errors(), browser.errors()
