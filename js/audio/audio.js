@@ -550,6 +550,7 @@
   let engine = null;
   let wanted = null;        // music track requested before unlock
   let timer = null;
+  let suspending = null;    // pending ctx.suspend() promise
   let settings = null;
   const sampleBuffers = new Map();
   const pendingSamples = new Set(); // requested before the first gesture created a context
@@ -559,15 +560,26 @@
   function syncSuspend() {
     if (!engine) return;
     const idle = muted() || (root.document && root.document.hidden);
-    if (idle && engine.ctx.state === 'running') engine.ctx.suspend().catch(() => {});
-    else if (!idle && engine.ctx.state !== 'running' && engine.ctx.state !== 'closed') resume();
+    // ctx.state stays 'running' until suspend() settles, so a quick unmute in between
+    // would see nothing to resume; re-check once it has settled instead.
+    if (suspending) return;
+    if (idle && engine.ctx.state === 'running') {
+      suspending = engine.ctx.suspend().catch(() => {}).then(() => { suspending = null; syncSuspend(); });
+    } else if (!idle && engine.ctx.state !== 'running' && engine.ctx.state !== 'closed') resume();
+  }
+
+  /** Brings the engine's track in line with the latest request. A victory sting that is
+   *  still playing counts as current; one missed while suspended is not replayed late. */
+  function syncMusic() {
+    const now = engine.seq.name;
+    if (now !== wanted && !(wanted === null && now === 'victory')) Audio.music(wanted);
   }
 
   /** Resumes and restarts the requested music. Browsers only honour it inside a gesture
    *  until the page has been activated once, so unlock() calls it on every gesture. */
   function resume() {
     engine.ctx.resume().then(() => {
-      if (wanted && engine.seq.name !== wanted) Audio.music(wanted);
+      syncMusic();
     }).catch(() => {});
   }
 
@@ -616,7 +628,7 @@
         // Covers a phone call or Siri ('interrupted'/'suspended'): the next tap resumes.
         if (muted()) { syncSuspend(); return; }
         if (engine.ctx.state !== 'running') resume();
-        else if (wanted && engine.seq.name !== wanted) Audio.music(wanted);
+        else syncMusic();
       } catch (e) {
         engine = null; // audio is optional; never break the game
       }
