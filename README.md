@@ -43,11 +43,11 @@ Turn-based mind games with arcade-fighter presentation. Runs in a modern browser
 | 美術 | 透過 HTTP(S) 開啟時，角色、招式與四座擂台使用離線 3D 預渲染圖（WebP），開場有三種運鏡影片；`file://` 或載入失敗時改用原本的 SVG 經典畫面 |
 | 演出 | 每個動作以 5 個姿勢、32 步的時間軸播放；必殺技全螢幕 cut-in、命中停頓（hit-stop）、依招式輕重調整震動 |
 | 特效 | Canvas 粒子系統（加色混合、光暈貼圖、物件池），16 種技能特效分屬 8 種元素色系；半透明護盾、防禦結界、低血量暈影、勝利彩帶 |
-| 音訊 | 介面音、技能音、BGM 與勝利音樂以 Web Audio 即時合成，並經混音匯流排、殘響、壓縮與限幅；波洛火球、璃璃護盾與防禦另有 7 個 MP3 音效 |
+| 音訊 | 介面音、技能音、BGM 與勝利音樂以 Web Audio 即時合成，並經混音匯流排、殘響、壓縮與限幅，峰值保留 1 dB 以上餘裕；靜音時暫停整個音訊處理；波洛火球、璃璃護盾與防禦另有 7 個 MP3 音效 |
 | 介面 | 延遲扣血 HP 條、護盾條、狀態標籤、附快捷鍵與 MP 不足提示的指令卡、能力值條、技能預覽、戰果統計 |
-| 無障礙 | 全程可用鍵盤操作、對話框焦點管理、`aria-live` 戰鬥紀錄、遵循「減少動態效果」系統設定 |
+| 無障礙 | 全程可用鍵盤操作、對話框開啟時背景設為 `inert`、`aria-live` 戰鬥紀錄、遵循「減少動態效果」系統設定、觸控按鈕至少 44 px |
 | 行動裝置 | 觸控漣漪與多點編號回饋；版面在 320–390 px 寬度下經自動化測試 |
-| 工程 | 純邏輯戰鬥引擎與畫面分離、可設種子的亂數、49 項 Node 單元測試、5 支無頭 Chrome 端到端測試、GitHub Actions CI |
+| 工程 | 純邏輯戰鬥引擎與畫面分離、可設種子的亂數、50 項 Node 單元測試（含 720 場固定種子對戰結果鎖定）、5 支無頭 Chrome 端到端測試、GitHub Actions CI |
 | 部署 | 無建置步驟、無執行期相依套件；GitHub Pages 直接提供靜態檔，每場只載入參戰角色與當場擂台的素材 |
 
 ## 快速開始
@@ -211,7 +211,7 @@ scripts/pack-rendered-art.py  把離線渲染的 WebP 打包成圖包 JSON
 不需要安裝任何套件。需要 Node 18 以上與 Python 3；端到端測試需要 Chrome 或 Chromium（找不到時可用 `CHROME=/path/to/chrome` 指定）。
 
 ```bash
-npm test                                  # 49 項單元測試：引擎、角色資料、擂台、開場運鏡、圖包
+npm test                                  # 50 項單元測試：引擎、角色資料、擂台、開場運鏡、圖包、固定種子對戰結果
 python3 scripts/qa/smoke_test.py          # 端到端冒煙測試
 python3 scripts/qa/pilot_view_test.py     # 3D 美術冷啟動、回退與右側角色朝向
 python3 scripts/qa/arena_picker_test.py   # 場景選擇與每場懶載入
@@ -243,6 +243,16 @@ GitHub Actions（`.github/workflows/ci.yml`）在每次 push 到 `main` 與每�
 - 移除舞台容器層級的 `mix-blend-mode`、場內元素的 `backdrop-filter` 與角色的雙重 `drop-shadow`；其餘混色與模糊在「省電」品質下全部關閉。
 - 粒子使用物件池與預先繪製的光暈貼圖，閒置或分頁隱藏時自動停止。
 - 戰鬥紀錄最多保留 80 筆。
+
+2026-12 檢診（3D 美術、CPU 觀戰 seed=1、4 倍速、1280×900 headless Chrome，從開戰到結算約 8.5 秒）：
+
+| 指標 | 檢診前（v10.5.0） | 打磨後 |
+| --- | ---: | ---: |
+| 每格時間中位數／p99 | 16.7／16.8 ms | 16.7／16.8 ms |
+| Long task（>50 ms） | 0 | 0 |
+| JS heap | 2–4 MB | 2–5 MB |
+
+主執行緒沒有瓶頸，因此沒有改用 Web Worker 或 `OffscreenCanvas`，理由見 [ARCHITECTURE.md](docs/ARCHITECTURE.md#多執行緒評估不採用)。
 
 Paint 與 Raster 時間在 headless 環境下雜訊太大，沒有列入比較。v10.1 之後加入的 3D 美術尚未重新量測。
 
