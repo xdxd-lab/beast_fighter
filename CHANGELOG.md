@@ -2,6 +2,28 @@
 
 本專案遵循 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/) 格式，版本號採用 [Semantic Versioning](https://semver.org/lang/zh-TW/)。
 
+## [10.6.0] — 2026-12-08
+
+商業化檢診與打磨。不動遊戲平衡：同一 seed 的對戰結果與 v10.5.0 完全一致（`tests/seed-parity.test.js`，720 場）。
+
+### Changed
+
+- **音訊**：輸出端加 1.5 dB 餘裕，峰值由 0.0～+0.1 dBFS 降到 −1.3 dBFS 以下，各類聲音相對音量不變。靜音或分頁隱藏時暫停整個音訊；來電等中斷後下一次點擊就恢復；在靜音中打到結算、取消靜音後不再續播戰鬥曲。
+- **手機橫向（844×390）**：頂欄、HUD 與擂台縮排到同一屏，擂台高 410 → 252 px，角色與血條同時可見；結算、設定與說明視窗改為橫排，主要按鈕不用捲動就看得到；開場「跳過開場」在畫面內。
+- **選角與進場**：FIGHT 按鈕固定在選角頁底部，首屏就能開戰；進入戰鬥與返回選角時捲回頂端；開場影片交棒時兩隻角色從左右滑入。
+- **版面細節**：ROUND 橫幅不再斷行；手機必殺 cut-in 角色圖不被裁切；「雙人同機」「V10」與指令卡標籤不拆字；360 px 時血條名稱與頂欄按鈕不再貼邊；觸控裝置的提示改為「點選指令」。
+- **無障礙**：對話框開啟時背景設為 inert，焦點不會跑出對話框；系統「減少動態效果」在讀取設定前就生效；觸控裝置上的小按鈕、設定分段鈕與配色鈕至少 44 px；停用 JavaScript 或載入失敗時顯示提示。
+- **特效**：連續命中時，新的震動或鏡頭推近不會被前一次的計時器提早切掉；自動畫質要連續兩段量測都偏慢才降級。
+
+### Fixed
+
+- `scripts/qa/pilot_view_test.py` 偶發失敗：測試伺服器的連線佇列由 5 提高到 128（改前 12 次失敗 3 次，改後 15 次 0 失敗）。
+
+### Added
+
+- `tests/seed-parity.test.js`：鎖定 720 場固定 seed 對戰結果，共 50 項單元測試。
+- README 2026-12 效能表；`docs/ARCHITECTURE.md` 多執行緒評估（不採用）與無障礙章節；`docs/AUDIO.md` 量測表與自動播放／靜音說明。
+
 ## [10.5.0] — 2026-12-08
 
 ### Changed
@@ -114,6 +136,7 @@ V10 把 V9 原型整理成可長期維護、可測試的商業級網頁遊戲。
 
 - 以 V9 Ultimate Overhaul Edition 作為 GitHub Pages 的網頁入口，所有程式都放在單一 `index.html`。
 
+[10.6.0]: https://github.com/xdxd-lab/beast_fighter/compare/v10.5.0...v10.6.0
 [10.5.0]: https://github.com/xdxd-lab/beast_fighter/compare/6a20c08...v10.5.0
 [10.4.0]: https://github.com/xdxd-lab/beast_fighter/compare/302daa9...6a20c08
 [10.3.0]: https://github.com/xdxd-lab/beast_fighter/compare/1c9b53d...302daa9

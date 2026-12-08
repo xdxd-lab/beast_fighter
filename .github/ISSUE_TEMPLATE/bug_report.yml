@@ -28,7 +28,7 @@ body:
     id: version
     attributes:
       label: 遊戲版本
-      description: 頁尾顯示的版本號，例如 v10.5.0。
+      description: 頁尾顯示的版本號，例如 v10.6.0。
     validations:
       required: true
   - type: input

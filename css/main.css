@@ -3376,6 +3376,9 @@ kbd {
   .modal.settings fieldset { margin-top: 6px; padding: 6px 10px 10px; }
   .modal.settings .modal-actions { margin-top: 10px; }
   .slider-row { grid-template-columns: 40px 1fr 36px; gap: 6px; }
+  .modal.help h2 { font-size: 22px; margin: 0 0 4px; }
+  .help-grid ul { line-height: 1.4; }
+  .modal.help .modal-actions { margin-top: 8px; }
 }
 
 /* FIGHT stays reachable from the top of the long select page: the row docks to the

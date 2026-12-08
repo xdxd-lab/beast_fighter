@@ -246,7 +246,7 @@ GitHub Actions（`.github/workflows/ci.yml`）在每次 push 到 `main` 與每�
 
 2026-12 檢診（3D 美術、CPU 觀戰 seed=1、4 倍速、1280×900 headless Chrome，從開戰到結算約 8.5 秒）：
 
-| 指標 | 檢診前（v10.5.0） | 打磨後 |
+| 指標 | 檢診前（v10.5.0） | v10.6.0 |
 | --- | ---: | ---: |
 | 每格時間中位數／p99 | 16.7／16.8 ms | 16.7／16.8 ms |
 | Long task（>50 ms） | 0 | 0 |
@@ -254,11 +254,11 @@ GitHub Actions（`.github/workflows/ci.yml`）在每次 push 到 `main` 與每�
 
 主執行緒沒有瓶頸，因此沒有改用 Web Worker 或 `OffscreenCanvas`，理由見 [ARCHITECTURE.md](docs/ARCHITECTURE.md#多執行緒評估不採用)。
 
-Paint 與 Raster 時間在 headless 環境下雜訊太大，沒有列入比較。v10.1 之後加入的 3D 美術尚未重新量測。
+Paint 與 Raster 時間在 headless 環境下雜訊太大，沒有列入比較。
 
 ## 瀏覽器支援
 
-自動化測試在 Chrome（桌面與 320–390 px 行動版模擬）上執行，未在實體手機上測試。程式只使用 Firefox、Safari、Edge 現行版本也支援的標準 API：Web Audio、Canvas 2D、Web Animations、CSS `aspect-ratio`、WebP，開場影片提供 WebM（VP9）與 MP4（H.264）兩種格式。不支援 Web Audio 的環境仍可正常遊玩，只是沒有聲音。
+自動化測試在 Chrome（桌面、320–390 px 直向與 844×390 橫向行動版模擬）上執行，未在實體手機上測試。程式只使用 Firefox、Safari、Edge 現行版本也支援的標準 API：Web Audio、Canvas 2D、Web Animations、CSS `aspect-ratio`、WebP，開場影片提供 WebM（VP9）與 MP4（H.264）兩種格式。不支援 Web Audio 的環境仍可正常遊玩，只是沒有聲音。
 
 ## 部署
 
