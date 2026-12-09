@@ -2,6 +2,13 @@
 
 本專案遵循 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/) 格式，版本號採用 [Semantic Versioning](https://semver.org/lang/zh-TW/)。
 
+## [Unreleased]
+
+### Changed
+
+- 開場影片取消檔案大小上限（WebM 350 KB、MP4 500 KB），測試仍檢查檔案非空與檔頭。
+- 開場交接時擂台不再從柔焦變清晰，只保留輕微推近回彈。
+
 ## [10.6.0] — 2026-12-08
 
 商業化檢診與打磨。不動遊戲平衡：同一 seed 的對戰結果與 v10.5.0 完全一致（`tests/seed-parity.test.js`，720 場）。
@@ -137,6 +144,7 @@ V10 把 V9 原型整理成可長期維護、可測試的商業級網頁遊戲。
 
 - 以 V9 Ultimate Overhaul Edition 作為 GitHub Pages 的網頁入口，所有程式都放在單一 `index.html`。
 
+[Unreleased]: https://github.com/xdxd-lab/beast_fighter/compare/v10.6.0...HEAD
 [10.6.0]: https://github.com/xdxd-lab/beast_fighter/compare/v10.5.0...v10.6.0
 [10.5.0]: https://github.com/xdxd-lab/beast_fighter/compare/6a20c08...v10.5.0
 [10.4.0]: https://github.com/xdxd-lab/beast_fighter/compare/302daa9...6a20c08
