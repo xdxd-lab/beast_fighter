@@ -4,3 +4,13 @@
 *.webm
 *.png
 *.zip
+
+# Only these curated scene masters and stills are tracked here.
+!/snow-arena/snow-arena-master.blend
+!/snow-arena/snow-arena-stage.png
+!/tide-harbor/tide-harbor-master.blend
+!/tide-harbor/tide-harbor-stage.png
+!/bamboo-theater/bamboo-theater-master.blend
+!/bamboo-theater/bamboo-theater-stage.png
+!/thunder-terrace/thunder-terrace-master.blend
+!/thunder-terrace/thunder-terrace-stage.png

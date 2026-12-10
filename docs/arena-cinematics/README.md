@@ -1,17 +1,17 @@
 # 萌獸鬥技場｜四座擂台重建與開場運鏡
 
-2026-12-10（台灣時間）。這是可編輯的 3D 重建成果，不是找回的原始 Blender 場景。只發布素材，不更動遊戲。
+2026-12-10（台灣時間）。這是可編輯的 3D 重建成果，不是找回的原始 Blender 場景。這次只入庫母檔與底圖，不更動遊戲。
 
-| 地圖 | 開發紀錄 | Release 包檔名 | 大小 |
-|---|---|---|---:|
-| 雪山擂台 | [開發紀錄](snow-arena/DEVLOG.md) | `snow-arena-20261210.zip` | 61.5 MiB |
-| 潮汐玻璃港 | [開發紀錄](tide-harbor/DEVLOG.md) | `tide-harbor-20261210.zip` | 40.1 MiB |
-| 月下竹影戲臺 | [開發紀錄](bamboo-theater/DEVLOG.md) | `bamboo-theater-20261210.zip` | 41.0 MiB |
-| 雲階雷鼓台 | [開發紀錄](thunder-terrace/DEVLOG.md) | `thunder-terrace-20261210.zip` | 74.4 MiB |
+| 地圖 | Blender 母檔 | PNG 底圖 | 開發紀錄 |
+|---|---|---|---|
+| 雪山擂台 | [下載 .blend](snow-arena/snow-arena-master.blend) | [查看 PNG](snow-arena/snow-arena-stage.png) | [開發紀錄](snow-arena/DEVLOG.md) |
+| 潮汐玻璃港 | [下載 .blend](tide-harbor/tide-harbor-master.blend) | [查看 PNG](tide-harbor/tide-harbor-stage.png) | [開發紀錄](tide-harbor/DEVLOG.md) |
+| 月下竹影戲臺 | [下載 .blend](bamboo-theater/bamboo-theater-master.blend) | [查看 PNG](bamboo-theater/bamboo-theater-stage.png) | [開發紀錄](bamboo-theater/DEVLOG.md) |
+| 雲階雷鼓台 | [下載 .blend](thunder-terrace/thunder-terrace-master.blend) | [查看 PNG](thunder-terrace/thunder-terrace-stage.png) | [開發紀錄](thunder-terrace/DEVLOG.md) |
 
-ZIP 已備妥，Release 附件待上傳。本頁不提供尚未可用的下載連結。
+本次只入庫四份 Blender 母檔與四張 PNG，**不附運鏡影片**。三條相機運鏡仍保存在母檔內。雪山與雷鼓台母檔改用更緊的無損壓縮；解壓後資料逐位元相同，並已用 Blender 重新開啟。PNG 未改動。
 
-[四包 SHA-256](SHA256SUMS.txt)
+[本次八檔 SHA-256](SOURCE-SHA256SUMS.txt) · [舊四包 ZIP 校驗碼（僅留紀錄）](SHA256SUMS.txt)
 
 保留所有權利；此記錄與素材交付不授予第三方重用權。
 
@@ -26,4 +26,4 @@ Blender 4.3.2，Cycles／AgX。場景含模型、材質、燈光、相機，按�
 
 ## 下載後的 Git 管理
 
-把 ZIP 解在本目錄。這裡的 `.gitignore` 僅排除本目錄及其子目錄中的大型素材，不影響遊戲既有 assets；文件仍追蹤。`git clone` 只取 Git 內容，不取 Release 附件。若檔案已被 Git 追蹤，新增 ignore 規則不會把它移除。
+本目錄的 `.gitignore` 對上述八個正式檔名設例外；其他本地渲染、大檔及備份仍排除，不影響遊戲既有 assets。直接 clone 本 repo 會包含這八個素材，不會包含這批影片。

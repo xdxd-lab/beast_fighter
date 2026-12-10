@@ -14,3 +14,12 @@ Blender 4.3.2，Cycles／AgX。場景含模型、材質、燈光、相機，按�
 | `snow-arena-intro-original-path.mp4` | 13,103,203 | `32713612a0272010205541ca1cc68b8495f33d9890799a34a72e7a726fec6ce5` |
 | `snow-arena-intro-aerial.mp4` | 18,346,380 | `0a660986823ac666f4213c4a22e255e68d392599ba73ec22e7d6500512805f71` |
 | `snow-arena-intro-high-oblique.mp4` | 15,942,408 | `05a93dfb0a6623a1f21ba68dcd69db2be2c5fc4c3ffd8a33291d622018b7efbd` |
+
+## GitHub 入庫
+
+本次只發布下列兩檔；上方運鏡檔名和驗證資料是製作紀錄，影片不放在本目錄。
+
+- [snow-arena-master.blend](snow-arena-master.blend)（5,096,297 bytes；SHA-256 `3d3a4a519f63cc9bb036bae815b369b806198b0278374ec72bddf7801e531d64`）
+- [snow-arena-stage.png](snow-arena-stage.png)（4,005,252 bytes；SHA-256 `b43bb5c08f641285d0d382a3117265d34b75b2d25ab3e7b1a4167ef212b1d9ba`）
+
+母檔重新無損壓縮；解壓後與交付版相同，已用 Blender 重開。

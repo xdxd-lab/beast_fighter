@@ -14,3 +14,12 @@ Blender 4.3.2，Cycles／AgX。場景含模型、材質、燈光、相機，按�
 | `thunder-terrace-intro-original-path.mp4` | 13,964,378 | `c380ad3b0b0a879708db731cce1b93c859601c2b81d50945c9af0e7b4d3e6e43` |
 | `thunder-terrace-intro-aerial.mp4` | 19,628,086 | `c7f429b58ec49a8ebf69a12865bec0b2a62c674f409c77f6809b128ecc348c1f` |
 | `thunder-terrace-intro-high-oblique.mp4` | 17,021,747 | `17dffe36d344961bd3bd15cac6a8ed07c5093b33ccc40796963ccd034e004d97` |
+
+## GitHub 入庫
+
+本次只發布下列兩檔；上方運鏡檔名和驗證資料是製作紀錄，影片不放在本目錄。
+
+- [thunder-terrace-master.blend](thunder-terrace-master.blend)（9,557,033 bytes；SHA-256 `a6a8dad67763ddd8d0ac57e31fb645cef7fbba0d28e7613083f42fd7536a99e7`）
+- [thunder-terrace-stage.png](thunder-terrace-stage.png)（3,699,847 bytes；SHA-256 `9d47f33dcb2b34557e18d768d2145799cd2f911a7fd0c2f5e9c6e35c80795816`）
+
+母檔重新無損壓縮；解壓後與交付版相同，已用 Blender 重開。
