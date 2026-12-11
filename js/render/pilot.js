@@ -26,7 +26,7 @@
   const prefix = 'assets/pilot/';
   // Version the stage and both video sources together so older cached artwork
   // cannot reappear at the transition from the opening into a new arena.
-  const arenaMedia = path => path + '?v=bf7';
+  const arenaMedia = path => path + '?v=10.7.0';
   const ASSET_WAIT = 6500, INTRO_START_WAIT = 2400, INTRO_PLAY_WAIT = 3200, INTRO_FADE = 320;
   const fighterPath = (fighter, pose) =>
     'fighters/' + fighter.character.id + '-' + (fighter.paletteIndex ? 'b' : 'a') + '-' + pose;
@@ -42,6 +42,9 @@
     // effectiveType already folds in round-trip time; downlink starts from a coarse
     // estimate on a fresh profile, so only a very low figure is trusted.
     if (link && (/(^|-)[23]g$/.test(link.effectiveType || '') || (link.downlink > 0 && link.downlink < 1))) return 'lite';
+    // Without the Network Information API (Safari, iPadOS, Firefox) the link is unknown;
+    // a touch-first device is most likely on cellular, so it takes the light cut.
+    if (!link && root.matchMedia?.('(pointer: coarse)').matches) return 'lite';
     return Math.min(root.innerWidth, root.innerHeight) < 600 || root.innerWidth < 900 ? 'lite' : 'hi';
   }
   const enabled = (fighters) => fighters.length === 2 && fighters.every(f => IDS.has(f.character.id));
@@ -369,5 +372,5 @@
 
     return { prepare, dispose, setPose, updateBarrier, skillLayer, clearSkill, sound };
   }
-  (root.BeastBrawl = root.BeastBrawl || {}).PilotArt = Object.freeze({ enabled, activate, skillBarrier });
+  (root.BeastBrawl = root.BeastBrawl || {}).PilotArt = Object.freeze({ enabled, activate, skillBarrier, mediaTier });
 })(window);

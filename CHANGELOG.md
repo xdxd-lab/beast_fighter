@@ -4,10 +4,14 @@
 
 ## [Unreleased]
 
+## [10.7.0] — 2026-12-12
+
+四座擂台換上新美術並分級載入。不動遊戲平衡：同一 seed 的對戰結果與 v10.6.0 完全一致（`tests/seed-parity.test.js`）。
+
 ### Changed
 
 - **四座擂台換新美術**：底圖與 12 支開場影片全部改用新版渲染（雪山、潮汐玻璃港、雲階雷鼓台為 rev02；月下竹影戲臺的底圖用 rev01，與帶「竹影臺」匾額的影片成對）。影片由 960×564、16 fps 提高到 24 fps。
-- **依裝置分級載入**：桌面且網路夠快時，載入 1920×1128 影片（約 1.4–2.0 MB）與高畫質底圖（約 400–590 KB）；手機、省流量模式或慢速網路（`effectiveType` 為 3g 以下）改用 1280×752 影片（約 250–285 KB）與 250 KB 以內的底圖。大檔影片和底圖同時開始下載，緩衝到能完整播放才開播；若逾時或載入失敗，就改播輕量版一次。可用 `?media=hi`／`?media=lite` 指定。
+- **依裝置分級載入**：桌面且網路夠快時，載入 1920×1128 影片（約 1.4–2.0 MB）與高畫質底圖（約 400–590 KB）；手機、省流量模式或慢速網路（`effectiveType` 為 3g 以下）改用 1280×752 影片（約 250–285 KB）與 250 KB 以內的底圖。大檔影片和底圖同時開始下載，緩衝到能完整播放才開播；若逾時或載入失敗，就改播輕量版一次。瀏覽器沒有提供網路資訊（Safari、iPadOS、Firefox）時，觸控裝置（`pointer: coarse`）一律走輕量版，桌面走高畫質。可用 `?media=hi`／`?media=lite` 指定。
 - **開場交接**：影片末格與底圖的平均色差在 1 階以內，因此拿掉影片的對比／飽和濾鏡（它反而造成約 4 階紅色偏移）和擂台 1.035 倍推近回彈；交接時擂台不再移動。
 - 開場影片取消檔案大小上限（WebM 350 KB、MP4 500 KB），測試仍檢查檔案非空與檔頭。
 
@@ -146,7 +150,8 @@ V10 把 V9 原型整理成可長期維護、可測試的商業級網頁遊戲。
 
 - 以 V9 Ultimate Overhaul Edition 作為 GitHub Pages 的網頁入口，所有程式都放在單一 `index.html`。
 
-[Unreleased]: https://github.com/xdxd-lab/beast_fighter/compare/v10.6.0...HEAD
+[Unreleased]: https://github.com/xdxd-lab/beast_fighter/compare/v10.7.0...HEAD
+[10.7.0]: https://github.com/xdxd-lab/beast_fighter/compare/v10.6.0...v10.7.0
 [10.6.0]: https://github.com/xdxd-lab/beast_fighter/compare/v10.5.0...v10.6.0
 [10.5.0]: https://github.com/xdxd-lab/beast_fighter/compare/6a20c08...v10.5.0
 [10.4.0]: https://github.com/xdxd-lab/beast_fighter/compare/302daa9...6a20c08

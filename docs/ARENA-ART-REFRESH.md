@@ -7,7 +7,7 @@
 | 級別 | 使用條件 | 底圖 | 開場影片 |
 | --- | --- | --- | --- |
 | 標準 | 視窗寬 ≥ 900 px、短邊 ≥ 600 px，且網路不是慢網 | `stage.webp`，1920×1128，WebP q90，397–585 KB | `intro*.webm`／`.mp4`，1920×1128，24 fps，VP9 約 1.5–2.0 MB、H.264 約 1.4–1.6 MB |
-| 輕量 | 手機尺寸視窗、`Save-Data`、`effectiveType` 為 3g 以下，或 downlink 低於 1 Mbps | `stage-m.webp`，1920×1128，WebP q74–82，≤ 250 KB | `intro*-m.webm`／`.mp4`，1280×752，24 fps，約 250–285 KB |
+| 輕量 | 手機尺寸視窗、`Save-Data`、`effectiveType` 為 3g 以下，或 downlink 低於 1 Mbps；沒有網路資訊 API 的觸控裝置（`pointer: coarse`） | `stage-m.webp`，1920×1128，WebP q74–82，≤ 250 KB | `intro*-m.webm`／`.mp4`，1280×752，24 fps，約 250–285 KB |
 
 標準級的影片和底圖同時開始下載，緩衝到 `canplaythrough` 才開播，避免播放中途卡頓。若 2.4 秒內未就緒或載入失敗，就改播輕量版，並重新計算一次 2.4 秒。輕量級沿用原本的流程：底圖就緒後才請求影片，不搶底圖的頻寬。`?media=hi`／`?media=lite` 可強制指定級別，供 QA 使用。不另外提供 3840 底圖：1920 已涵蓋 1280×900 視窗在 DPR 1.5 以下的像素需求，3840 版在 q90 下約 4 倍大，會延後所有裝置的開戰時間。
 
