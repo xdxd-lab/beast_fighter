@@ -1,0 +1,4 @@
+# Keep downloaded arena masters and local renders out of Git.
+# Download the matching scene files from the arena-masters-rev02 release.
+*
+!.gitignore
