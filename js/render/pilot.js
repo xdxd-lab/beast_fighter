@@ -108,7 +108,7 @@
       node.decoding = 'async';
       const entry = { ok: false, url: '', promise: Promise.resolve(false) };
       images.set(key, entry);
-      const source = key === 'stage' ? Promise.resolve(arenaMedia(tier === 'hi' ? arena.still : arena.stillLite)) : Art.asset(key);
+      const source = key === 'stage' ? Promise.resolve(arenaMedia(tier === 'hi' ? arena.still : (arena.stillLite || arena.still))) : Art.asset(key);
       entry.promise = source.then(async (url) => {
         if (!url || signal.aborted) return false;
         entry.url = url;
@@ -215,10 +215,10 @@
           return source;
         }));
       };
-      setSources(tier === 'hi' ? plan : plan.lite);
+      setSources(tier === 'hi' ? plan : plan.lite || plan);
       video.muted = true; video.playsInline = true; video.preload = 'auto';
       video.load();
-      intro = { video, plan, setSources, lite: tier !== 'hi' };
+      intro = { video, plan, setSources, lite: tier !== 'hi' || !plan.lite };
       return intro;
     }
     // Stops a preloaded movie that will never be shown (fallback art or reset).
@@ -296,7 +296,7 @@
           if (completed || intro.lite) return done();
           intro.lite = true;
           video.removeEventListener('canplaythrough', start);
-          intro.setSources(plan.lite);
+          intro.setSources(plan.lite || plan);
           watchSources();
           video.load();
           clearTimeout(timeout);
