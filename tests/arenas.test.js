@@ -12,8 +12,8 @@ test('arena art resolves exactly four approved scene paths', () => {
   ]);
   for (const arena of Arenas.list) {
     const dir = arena.id === 'snow' ? 'assets/pilot' : 'assets/arenas/' + arena.id;
-    assert.deepEqual([arena.still, arena.webm, arena.mp4],
-      [dir + '/stage.webp', dir + '/intro.webm', dir + '/intro.mp4']);
+    assert.deepEqual([arena.still, arena.stillLite, arena.webm, arena.mp4],
+      [dir + '/stage.webp', dir + '/stage-m.webp', dir + '/intro.webm', dir + '/intro.mp4']);
     assert.strictEqual(Arenas.get(arena.id), arena);
     assert.ok(Object.isFrozen(arena));
   }
@@ -47,11 +47,11 @@ test('visible release label matches the declared build version', () => {
   assert.ok(html.includes('Beast Fighter · v' + require('../package.json').version + '</span>'));
 });
 
-test('refreshed arena stills are native-sized WebP within the per-arena budget', () => {
+test('both arena stills are native-sized WebP; only the light one keeps the phone budget', () => {
   const fs = require('node:fs'), path = require('node:path');
-  for (const arena of Arenas.list) {
-    const data = fs.readFileSync(path.resolve(__dirname, '..', arena.still));
-    assert.ok(data.length <= 250000, arena.id);
+  for (const arena of Arenas.list) for (const still of [arena.still, arena.stillLite]) {
+    const data = fs.readFileSync(path.resolve(__dirname, '..', still));
+    if (still === arena.stillLite) assert.ok(data.length <= 250000, arena.id);
     assert.equal(data.toString('ascii', 0, 4), 'RIFF', arena.id);
     assert.equal(data.toString('ascii', 8, 16), 'WEBPVP8 ', arena.id);
     // Lossy WebP stores the canvas dimensions in its VP8 keyframe header.

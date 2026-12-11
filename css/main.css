@@ -3109,9 +3109,9 @@ kbd {
 .pilot-stage-image { z-index: -1; }
 .pilot-intro { z-index: 41; background: #132338; }
 .pilot-video-playing > .pilot-intro { z-index: 43; }
-/* The pre-rendered movies are softer than the still arena: a touch of contrast, a
-   vignette and cinema bars keep the eye on the centre and narrow the jump at handoff. */
-.pilot-intro { filter: contrast(1.06) saturate(1.06); }
+/* v10.7 movies end on the still arena's own camera and colours (browser-decoded last
+   frame vs still: under 1 level mean offset), so no filter is applied; a filter would
+   reopen the colour jump. A vignette and cinema bars keep the eye on the centre. */
 .stage:is(.pilot-video-playing,.pilot-handoff)::before,
 .stage:is(.pilot-video-playing,.pilot-handoff)::after {
   display: block;
@@ -3139,10 +3139,8 @@ kbd {
   opacity: 0;
   transition: opacity 320ms ease-in;
 }
-/* Handoff: the still arena settles from a slight push-in, masking the last-frame match. */
-.stage:is(.pilot-handoff,[data-pilot="ready"]) > .pilot-stage-image { animation: stage-settle 640ms cubic-bezier(.2,.7,.25,1) both; }
-@keyframes stage-settle { from { transform: scale(1.035); } }
-[data-motion="reduced"] .stage[data-pilot="ready"] > .pilot-stage-image,
+/* Handoff: the still arena sits exactly under the last movie frame, so it does not
+   move; any push-in would itself be a visible jump. */
 [data-motion="reduced"] .stage.pilot-video-playing::after { animation: none; }
 .pilot-video-playing > .pilot-preparation { visibility: hidden; }
 .pilot-skip {

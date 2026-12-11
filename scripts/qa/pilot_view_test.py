@@ -26,7 +26,8 @@ def server():
 
     class Handler(SimpleHTTPRequestHandler):
         def do_GET(self):
-            path = urlsplit(self.path).path
+            # Phones load the light cut (stage-m.webp, intro-m.webm…); gate both tiers alike.
+            path = urlsplit(self.path).path.replace("-m.", ".")
             if path in missing:
                 self.send_error(404)
                 return
