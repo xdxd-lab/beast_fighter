@@ -48,7 +48,7 @@ Blender 4.3.2、Cycles CPU／AgX，運鏡動態格最高 28 samples，固定圖�
 
 ### 月下竹影戲臺
 
-> **未採用。** 遊戲與本 repo 的竹影使用 rev01（有「竹影臺」匾額，commit 4de6bf6）。Release 的 `3-1`～`3-3` 影片實為 rev01 運鏡（SHA-256 與 [竹影開發紀錄](bamboo-theater/DEVLOG.md) 一致），與 rev01 底圖成對；下列 rev02 底圖與 `3.png`（3840，無匾額）不搭配使用，影片雜湊也不是 Release 檔案的實際值。
+> **未採用。** 遊戲與本 repo 的竹影使用 rev01（有「竹影臺」匾額，commit 4de6bf6）。Release 的 `3-1`～`3-3` 影片實為 rev01 運鏡（SHA-256 與 [竹影開發紀錄](bamboo-theater/DEVLOG.md) 一致），與 rev01 底圖成對；Release 的 `3.png` 已換成 rev01 的 3840 重渲（有匾額，SHA-256 `32353a9c…`），同樣成對。下列 rev02 底圖不搭配使用，影片雜湊也不是 Release 檔案的實際值。
 
 固定攝影機：00 交接鏡位｜固定底圖。運鏡：01 開場｜原路徑參考；02 開場｜俯視下降；03 開場｜斜上方回正。
 
