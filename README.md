@@ -205,19 +205,21 @@ scripts/pack-rendered-art.py  把離線渲染的 WebP 打包成圖包 JSON
 - **時間軸**：動作在 `requestAnimationFrame` 時間軸上播放，支援命中停頓與戰鬥倍速；分頁切到背景再回來時，會直接跳到動作結尾，不會補播。
 - **美術可回退**：3D 圖包按需載入；載入失敗、`file://` 或 `?art=classic` 時使用經典 SVG 畫面，遊戲照常進行。
 
-詳見 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) 與 [docs/AUDIO.md](docs/AUDIO.md)。
+詳見 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) 與 [docs/AUDIO.md](docs/AUDIO.md)；所有文件見 [docs/README.md](docs/README.md)。
 
 ## 開發與測試
 
 不需要安裝任何套件。需要 Node 18 以上與 Python 3；端到端測試需要 Chrome 或 Chromium（找不到時可用 `CHROME=/path/to/chrome` 指定）。
 
 ```bash
-npm test                                  # 50 項單元測試：引擎、角色資料、擂台、開場運鏡、圖包、固定種子對戰結果
+npm test                                  # 53 項單元測試：引擎、角色資料、擂台、開場運鏡、圖包、固定種子對戰結果
 python3 scripts/qa/smoke_test.py          # 端到端冒煙測試
 python3 scripts/qa/pilot_view_test.py     # 3D 美術冷啟動、回退與右側角色朝向
 python3 scripts/qa/arena_picker_test.py   # 場景選擇與每場懶載入
 python3 scripts/qa/select_detail_test.py  # 320–390 px 選角詳情與配色沿用
 python3 scripts/qa/jelly_shields_test.py  # 璃璃護盾數值
+python3 scripts/qa/regression.py          # 選角配色、說明視窗、失衡跳過、再戰與 CPU 回應的整體回歸
+python3 scripts/qa/perf_bench.py [URL]    # 固定對戰的 DOM 節點與 Layout 次數（「效能」第一張表）
 python3 scripts/qa/audio_check.py         # 離線渲染音樂與音效、量測響度，輸出 WAV 到 .qa/audio
 python3 scripts/qa/render_assets.py       # 重新產生 favicon PNG、分享預覽圖與 README 圖片
 ```
@@ -245,7 +247,7 @@ GitHub Actions（`.github/workflows/ci.yml`）在每次 push 到 `main` 與每�
 - 粒子使用物件池與預先繪製的光暈貼圖，閒置或分頁隱藏時自動停止。
 - 戰鬥紀錄最多保留 80 筆。
 
-2026-12 檢診（3D 美術、CPU 觀戰 seed=1、4 倍速、1280×900 headless Chrome，含開場影片；以 rAF 間隔量每格時間，PerformanceObserver 記錄 long task，每 0.5 秒取樣 `performance.memory`）。「開場打磨前」是 v10.6.0 加入開場淡出交接之前的版本（1c53502），「v10.6.0」是發佈版（72efd51），「新美術」是 v10.7.0 預備分支（桌面級，載入 1920×1128 影片與高畫質底圖），三者各跑 3 次：
+2026-12 檢診（3D 美術、CPU 觀戰 seed=1、4 倍速、1280×900 headless Chrome，含開場影片；以 rAF 間隔量每格時間，PerformanceObserver 記錄 long task，每 0.5 秒取樣 `performance.memory`）。「開場打磨前」是 v10.6.0 加入開場淡出交接之前的版本（1c53502），「v10.6.0」是發佈版（72efd51），「新美術」是 v10.7.0（桌面級，載入 1920×1128 影片與高畫質底圖；量測於發佈前的開發分支），三者各跑 3 次：
 
 | 指標 | 檢診前（v10.5.0） | 開場打磨前 | v10.6.0 | 新美術（1920 影片） |
 | --- | ---: | ---: | ---: | ---: |
