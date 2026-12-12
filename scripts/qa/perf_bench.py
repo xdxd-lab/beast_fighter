@@ -11,6 +11,11 @@ Usage:   python3 scripts/qa/perf_bench.py [URL]
 Output:  a JSON line {actions, added, layouts, loglines} (medians of 3 runs),
          then the battle log of the first run. Divide added / layouts by the
          action count for the per-command figures.
+Note:    the number of actions per run can vary between 8 and 12 (the battle
+         may end early), so compare builds on the per-action figures, never on
+         raw totals or total battle seconds. Frame time (ms), long tasks and
+         JS heap are not measured here; they come from the README 2026-12
+         audit table.
 README:  「效能」, first table (V9 vs v10.0.0).
 """
 import json, os, statistics, sys

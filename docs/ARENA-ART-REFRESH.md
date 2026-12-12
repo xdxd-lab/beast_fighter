@@ -1,4 +1,4 @@
-# v10.7.0 擂台新美術（預備）
+# v10.7.0 擂台新美術
 
 四座擂台換成新版渲染。雪山擂台、潮汐玻璃港與雲階雷鼓台使用 rev02 美術（`docs/arena-cinematics/<arena>/<arena>-stage.png` 與 Release `arena-masters-rev02` 的 12 支影片）。月下竹影戲臺的影片帶有「竹影臺」匾額，rev02 底圖已清空匾額，因此竹影的底圖改用 rev01（commit 4de6bf6 的 `bamboo-theater-stage.png`），與影片成對。
 
