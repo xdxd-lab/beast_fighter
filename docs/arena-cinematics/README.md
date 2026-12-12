@@ -11,7 +11,7 @@
 
 儲存庫保留四份 Blender 母檔與四張配對的 1920×1128 PNG，**不包含影片**。第二輪曾更新竹影戲臺的母檔與底圖（清空匾額），但遊戲採用有「竹影臺」匾額的 rev01，因此竹影的母檔與底圖已還原為 rev01（commit 4de6bf6），與 Release 的 `3-1`～`3-3` 影片成對。Release 的 `3.png` 已換成竹影 rev01 的 3840 重渲（有匾額），與 `3-1`～`3-3` 同為 rev01。另交付 3840×2256 母圖與 12 支無損運鏡，詳見[第二輪驗證紀錄](REV02-VALIDATION.md)；Release 現有檔名、規格與雜湊見 [REV02 Release 檔名對照](REV02-RELEASE-FILES.md)。
 
-[本次八檔 SHA-256](SOURCE-SHA256SUMS.txt) · [舊四包 ZIP 校驗碼（僅留紀錄）](SHA256SUMS.txt)
+[本次八檔 SHA-256](SOURCE-SHA256SUMS.txt)
 
 保留所有權利；此記錄與素材交付不授予第三方重用權。
 

@@ -1,4 +1,7 @@
-"""Verify both authored shield numbers from selection through real combat UI."""
+"""Verify both authored shield numbers from selection through real combat UI.
+
+Run with CHROME=/path/to/chromium python3 scripts/qa/jelly_shields_test.py.
+"""
 from cdp import Chrome
 from pilot_view_test import check, server, visit
 from arena_picker_test import click, fight_turn
