@@ -26,12 +26,27 @@
   const prefix = 'assets/pilot/';
   // Version the stage and both video sources together so older cached artwork
   // cannot reappear at the transition from the opening into a new arena.
-  const arenaMedia = path => path + '?v=10.4.0';
+  const arenaMedia = path => path + '?v=10.7.0';
   const ASSET_WAIT = 6500, INTRO_START_WAIT = 2400, INTRO_PLAY_WAIT = 3200, INTRO_FADE = 320;
   const fighterPath = (fighter, pose) =>
     'fighters/' + fighter.character.id + '-' + (fighter.paletteIndex ? 'b' : 'a') + '-' + pose;
   const skillBarrier = (skill) => skill.type === 'guard' ? 'guard' :
     skill.fx === 'bubble' ? (skill.id === 's2' ? 'fortress' : 'shield') : null;
+  // Desktop on a fast link gets the 1920 masters; phones, Save-Data and slow links
+  // (or browsers on a small viewport) the lighter still and 1280 movies.
+  function mediaTier() {
+    const forced = new URLSearchParams(root.location.search).get('media');
+    if (forced === 'hi' || forced === 'lite') return forced;
+    const link = root.navigator.connection;
+    if (link?.saveData) return 'lite';
+    // effectiveType already folds in round-trip time; downlink starts from a coarse
+    // estimate on a fresh profile, so only a very low figure is trusted.
+    if (link && (/(^|-)[23]g$/.test(link.effectiveType || '') || (link.downlink > 0 && link.downlink < 1))) return 'lite';
+    // Without the Network Information API (Safari, iPadOS, Firefox) the link is unknown;
+    // a touch-first device is most likely on cellular, so it takes the light cut.
+    if (!link && root.matchMedia?.('(pointer: coarse)').matches) return 'lite';
+    return Math.min(root.innerWidth, root.innerHeight) < 600 || root.innerWidth < 900 ? 'lite' : 'hi';
+  }
   const enabled = (fighters) => fighters.length === 2 && fighters.every(f => IDS.has(f.character.id));
   function img(className) {
     const node = document.createElement('img');
@@ -44,6 +59,7 @@
   }
   function activate(stage, fighterNodes, fighters, options) {
     const arena = Arenas.get(options.arena?.id);
+    const tier = mediaTier();
     const images = new Map();
     const lifetime = new AbortController();
     const { signal } = lifetime;
@@ -95,7 +111,7 @@
       node.decoding = 'async';
       const entry = { ok: false, url: '', promise: Promise.resolve(false) };
       images.set(key, entry);
-      const source = key === 'stage' ? Promise.resolve(arenaMedia(arena.still)) : Art.asset(key);
+      const source = key === 'stage' ? Promise.resolve(arenaMedia(tier === 'hi' ? arena.still : (arena.stillLite || arena.still))) : Art.asset(key);
       entry.promise = source.then(async (url) => {
         if (!url || signal.aborted) return false;
         entry.url = url;
@@ -186,21 +202,40 @@
       return entry ? options.audio.playSample(prefix + 'sfx/' + entry[0] + '.mp3',
         { ...opts, gain: entry[1] }) : false;
     }
+    // On a fast link the large 1920 master starts downloading with the critical
+    // stills, so it is usually buffered by the time the stage can show it.
+    let intro = null;
+    function loadIntro() {
+      if (intro || signal.aborted || options.skipIntro() || document.hidden) return intro;
+      const video = document.createElement('video');
+      // Keep the original angle for QA/share links only when explicitly chosen.
+      const requested = new URLSearchParams(root.location.search).get('introStyle');
+      const plan = Intros.choose(arena, requested);
+      const setSources = (paths) => {
+        video.replaceChildren(...[['video/webm; codecs="vp9"', paths.webm], ['video/mp4', paths.mp4]].map(([type, path]) => {
+          const source = document.createElement('source');
+          source.type = type; source.src = arenaMedia(path);
+          return source;
+        }));
+      };
+      setSources(tier === 'hi' ? plan : plan.lite || plan);
+      video.muted = true; video.playsInline = true; video.preload = 'auto';
+      video.load();
+      intro = { video, plan, setSources, lite: tier !== 'hi' || !plan.lite };
+      return intro;
+    }
+    // Stops a preloaded movie that will never be shown (fallback art or reset).
+    function dropIntro() {
+      if (!intro || intro.video.isConnected) return;
+      const { video } = intro;
+      video.pause(); video.replaceChildren(); video.load();
+    }
     function playIntro() {
       return new Promise((resolve) => {
-        if (signal.aborted || options.skipIntro() || document.hidden) return resolve();
-        const video = document.createElement('video');
-        // Keep the original angle for QA/share links only when explicitly chosen.
-        const requested = new URLSearchParams(root.location.search).get('introStyle');
-        const intro = Intros.choose(arena, requested);
-        stage.dataset.introStyle = intro.id;
-        const formats = [['video/webm; codecs="vp9"', intro.webm], ['video/mp4', intro.mp4]];
-        for (const [type, path] of formats) {
-          const source = document.createElement('source');
-          source.type = type; source.src = arenaMedia(path); video.append(source);
-        }
+        if (signal.aborted || options.skipIntro() || document.hidden || !loadIntro()) return resolve();
+        const { video, plan } = intro;
+        stage.dataset.introStyle = plan.id;
         video.className = 'pilot-intro';
-        video.muted = true; video.playsInline = true; video.preload = 'auto';
         video.setAttribute('aria-hidden', 'true');
         const skip = document.createElement('button');
         skip.type = 'button'; skip.className = 'pilot-skip'; skip.textContent = '跳過開場';
@@ -244,25 +279,54 @@
           clearTimeout(timeout);
           timeout = setTimeout(done, INTRO_PLAY_WAIT);
         };
-        timeout = setTimeout(done, INTRO_START_WAIT);
+        const onError = () => {
+          if (intro.lite) return done();
+          fallBack();
+        };
+        const watchSources = () => video.lastElementChild?.addEventListener('error', onError, { once: true });
+        const start = () => {
+          if (completed) return;
+          try { void Promise.resolve(video.play()).catch(done); }
+          catch { done(); }
+        };
+        // The master only starts once it can play through, so it never stalls mid-move;
+        // if it is not buffered in time, the lighter cut gets one fresh attempt.
+        const startWhenBuffered = () => {
+          if (intro.lite || video.readyState >= 4) return start();
+          video.addEventListener('canplaythrough', start, { once: true });
+        };
+        function fallBack() {
+          if (completed || intro.lite) return done();
+          intro.lite = true;
+          video.removeEventListener('canplaythrough', start);
+          intro.setSources(plan.lite || plan);
+          watchSources();
+          video.load();
+          clearTimeout(timeout);
+          timeout = setTimeout(done, INTRO_START_WAIT);
+          start();
+        }
+        timeout = setTimeout(() => (intro.lite ? done() : fallBack()), INTRO_START_WAIT);
         video.addEventListener('playing', onPlaying, { once: true });
         video.addEventListener('ended', done, { once: true });
-        video.addEventListener('error', done, { once: true });
-        video.lastElementChild?.addEventListener('error', done, { once: true });
+        video.addEventListener('error', onError);
+        watchSources();
         skip.onclick = done;
         signal.addEventListener('abort', done, { once: true });
         document.addEventListener('keydown', onKey, true);
         document.addEventListener('visibilitychange', onVisibility);
         stage.append(video, skip);
-        try { void Promise.resolve(video.play()).catch(done); }
-        catch { done(); }
+        startWhenBuffered();
       });
     }
     async function prepare() {
       const keys = fighters.map(f => fighterPath(f, 'idle'));
+      // Only the fast-link master is fetched alongside the stills; on slow links the
+      // light cut waits, as before, so it never delays the stage itself.
+      if (tier === 'hi') loadIntro();
       const critical = Promise.all([prime('stage', background), ...keys.map((k, side) => prime(k, layers[side].actor))])
         .then(r => r.every(Boolean));
-      if (!(await deadline(ASSET_WAIT, critical, false)) || signal.aborted) return false;
+      if (!(await deadline(ASSET_WAIT, critical, false)) || signal.aborted) { dropIntro(); return false; }
 
       // The cast packs are already present. Decode poses while the movie can
       // play, but let the movie use the network before optional FX/audio.
@@ -293,6 +357,7 @@
     function dispose() {
       if (signal.aborted) return;
       lifetime.abort();
+      dropIntro();
       ready = false;
       background.remove(); projectile.remove(); preparation.remove();
       layers.forEach(part => Object.values(part).forEach(node => node.remove()));
@@ -307,5 +372,5 @@
 
     return { prepare, dispose, setPose, updateBarrier, skillLayer, clearSkill, sound };
   }
-  (root.BeastBrawl = root.BeastBrawl || {}).PilotArt = Object.freeze({ enabled, activate, skillBarrier });
+  (root.BeastBrawl = root.BeastBrawl || {}).PilotArt = Object.freeze({ enabled, activate, skillBarrier, mediaTier });
 })(window);

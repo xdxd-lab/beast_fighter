@@ -44,7 +44,7 @@ def arena_assets(browser):
         if event.get("method") != "Network.requestWillBeSent":
             continue
         path = urlsplit(event["params"]["request"]["url"]).path
-        if re.fullmatch(r'/assets/(?:pilot|arenas/[^/]+)/(?:stage\.webp|intro[^/]*\.(?:webm|mp4))', path):
+        if re.fullmatch(r'/assets/(?:pilot|arenas/[^/]+)/(?:stage(?:-m)?\.webp|intro[^/]*\.(?:webm|mp4))', path):
             result.add(path)
     return result
 
@@ -53,7 +53,7 @@ def ready(browser, arena, draws):
     check(browser, READY + f" && q('#stage[data-arena]').dataset.arena === {arena!r} && arenaDraws === {draws}",
           f"{arena} is reported and displayed after {draws} draws", 8)
     directory = "/assets/pilot" if arena == "snow" else "/assets/arenas/" + arena
-    assert directory + "/stage.webp" in arena_assets(browser), arena_assets(browser)
+    assert {directory + "/stage.webp", directory + "/stage-m.webp"} & arena_assets(browser), arena_assets(browser)
     assert all(path.startswith(directory + "/") for path in arena_assets(browser)), arena_assets(browser)
 
 

@@ -8,6 +8,8 @@
     ['thunder-terrace', '雲階雷鼓台', 'assets/arenas/thunder-terrace'],
   ].map(([id, label, dir]) => Object.freeze({
     id, label, still: dir + '/stage.webp', webm: dir + '/intro.webm', mp4: dir + '/intro.mp4',
+    // 1280-wide movies and a lighter still for phones, Save-Data and slow links.
+    stillLite: dir + '/stage-m.webp',
   })));
   const randomId = 'random';
   const find = id => list.find(arena => arena.id === id);
