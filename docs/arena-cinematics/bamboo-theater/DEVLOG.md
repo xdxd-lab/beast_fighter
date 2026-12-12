@@ -2,7 +2,7 @@
 
 分開竹林、木構戲臺、亭與宮燈，俯視與斜上方保留佈景深度。
 
-> **採用版本：rev01（有「竹影臺」匾額）。** 遊戲（v10.7.0 起）與本目錄的母檔、底圖都是 rev01（commit 4de6bf6），與 Release `arena-masters-rev02` 中的 `3-1`／`3-2`／`3-3` 影片成對；這三支影片的 SHA-256 與下表 rev01 運鏡一致。第二輪（rev02）清空了匾額與帷幕兩側的墨竹圖樣，使用者判定有匾額的版本才正確，因此 rev02 不採用。Release 的 `3.png`（3840×2256）是 rev02 的無匾額版，不能與這三支影片搭配。
+> **採用版本：rev01（有「竹影臺」匾額）。** 遊戲（v10.7.0 起）與本目錄的母檔、底圖都是 rev01（commit 4de6bf6），與 Release `arena-masters-rev02` 中的 `3-1`／`3-2`／`3-3` 影片成對；這三支影片的 SHA-256 與下表 rev01 運鏡一致。第二輪（rev02）清空了匾額與帷幕兩側的墨竹圖樣，使用者判定有匾額的版本才正確，因此 rev02 不採用。Release 的 `3.png`（3840×2256）已換成 rev01 的重渲（有匾額，SHA-256 `32353a9c…`），可與這三支影片搭配。
 
 - 美術基準：[`assets/arenas/bamboo-theater/stage.webp`](https://github.com/xdxd-lab/beast_fighter/blob/b63e8ed8bc3757b1901dba9ec946e2ba2c14a13f/assets/arenas/bamboo-theater/stage.webp)（v10.6.0 舊美術）。
 - 場景三角面（不含角色）：396,153 → **666,186**，未為遠景降面。

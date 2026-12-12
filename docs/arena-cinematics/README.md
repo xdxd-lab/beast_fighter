@@ -9,7 +9,7 @@
 | 月下竹影戲臺 | [下載 .blend](bamboo-theater/bamboo-theater-master.blend) | [查看 PNG](bamboo-theater/bamboo-theater-stage.png) | [開發紀錄](bamboo-theater/DEVLOG.md) |
 | 雲階雷鼓台 | [下載 .blend](thunder-terrace/thunder-terrace-master.blend) | [查看 PNG](thunder-terrace/thunder-terrace-stage.png) | [開發紀錄](thunder-terrace/DEVLOG.md) |
 
-儲存庫保留四份 Blender 母檔與四張配對的 1920×1128 PNG，**不包含影片**。第二輪曾更新竹影戲臺的母檔與底圖（清空匾額），但遊戲採用有「竹影臺」匾額的 rev01，因此竹影的母檔與底圖已還原為 rev01（commit 4de6bf6），與 Release 的 `3-1`～`3-3` 影片成對。Release 的 `3.png`（3840）是 rev02 無匾額版，不搭配使用。另交付 3840×2256 母圖與 12 支無損運鏡，詳見[第二輪驗證紀錄](REV02-VALIDATION.md)。
+儲存庫保留四份 Blender 母檔與四張配對的 1920×1128 PNG，**不包含影片**。第二輪曾更新竹影戲臺的母檔與底圖（清空匾額），但遊戲採用有「竹影臺」匾額的 rev01，因此竹影的母檔與底圖已還原為 rev01（commit 4de6bf6），與 Release 的 `3-1`～`3-3` 影片成對。Release 的 `3.png` 已換成竹影 rev01 的 3840 重渲（有匾額），與 `3-1`～`3-3` 同為 rev01。另交付 3840×2256 母圖與 12 支無損運鏡，詳見[第二輪驗證紀錄](REV02-VALIDATION.md)；Release 現有檔名、規格與雜湊見 [REV02 Release 檔名對照](REV02-RELEASE-FILES.md)。
 
 [本次八檔 SHA-256](SOURCE-SHA256SUMS.txt) · [舊四包 ZIP 校驗碼（僅留紀錄）](SHA256SUMS.txt)
 
