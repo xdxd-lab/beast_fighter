@@ -1,0 +1,25 @@
+archive	entry	bytes	sha256	relation
+bamboo-theater-20261210.zip	bamboo-theater/DEVLOG.md	1326	f79c91f5b1bbb2c52d0f997bf1e428d90f0e63d8607583b5c440be29c3365faf	正式 DEVLOG 已有補充；此為首輪原始文字紀錄
+bamboo-theater-20261210.zip	bamboo-theater/bamboo-theater-intro-aerial.mp4	13327643	537848ce31a2d284f5c7a1115728326cfa9d9a7e680155eb44c587d72dbd2cad	Release 3-2.mp4
+bamboo-theater-20261210.zip	bamboo-theater/bamboo-theater-intro-high-oblique.mp4	11365525	fc29ff3c913c2515d50996840f23a547a1f90e097d36144fa7e9d9de1c1563dd	Release 3-3.mp4
+bamboo-theater-20261210.zip	bamboo-theater/bamboo-theater-intro-original-path.mp4	7585969	81f1b576449c280bb1b1b533c2c45482b3a8712a4ecd46fa0c1d649db54cdc01	Release 3-1.mp4
+bamboo-theater-20261210.zip	bamboo-theater/bamboo-theater-master.blend	6901305	ab0696edd1fdd188907531bc2f43857ca8fc0ebc369002ef3db7941b3af7c395	main: docs/arena-cinematics/bamboo-theater/bamboo-theater-master.blend
+bamboo-theater-20261210.zip	bamboo-theater/bamboo-theater-stage.png	3824473	56f56f5389e9b558a48e4e9eb6b2f9b5c33fc540b0dcb6b4641b983aa9840cbe	main: docs/arena-cinematics/bamboo-theater/bamboo-theater-stage.png
+snow-arena-20261210.zip	snow-arena/DEVLOG.md	1312	3bf5b2bb9c7507ba9501e4303163704b63f500eaf62014227f98fa7ace0ae612	正式 DEVLOG 已有補充；此為首輪原始文字紀錄
+snow-arena-20261210.zip	snow-arena/snow-arena-intro-aerial.mp4	18346380	0a660986823ac666f4213c4a22e255e68d392599ba73ec22e7d6500512805f71	Release 1-2.mp4
+snow-arena-20261210.zip	snow-arena/snow-arena-intro-high-oblique.mp4	15942408	05a93dfb0a6623a1f21ba68dcd69db2be2c5fc4c3ffd8a33291d622018b7efbd	Release 1-3.mp4
+snow-arena-20261210.zip	snow-arena/snow-arena-intro-original-path.mp4	13103203	32713612a0272010205541ca1cc68b8495f33d9890799a34a72e7a726fec6ce5	Release 1-1.mp4
+snow-arena-20261210.zip	snow-arena/snow-arena-master.blend	13084993	ce3814bb8632de206df04443260b0efe09f7e297ac556afbc2f3d6a3b94a901e	已發布無損重壓版，DEVLOG 記載原交付 SHA
+snow-arena-20261210.zip	snow-arena/snow-arena-stage.png	4005252	b43bb5c08f641285d0d382a3117265d34b75b2d25ab3e7b1a4167ef212b1d9ba	main: docs/arena-cinematics/snow-arena/snow-arena-stage.png
+thunder-terrace-20261210.zip	thunder-terrace/DEVLOG.md	1377	6f056b8bef9c8bacc007da365105572e22f9fdf4ee24999f81705f60cde8bdee	正式 DEVLOG 已有補充；此為首輪原始文字紀錄
+thunder-terrace-20261210.zip	thunder-terrace/thunder-terrace-intro-aerial.mp4	19628086	c7f429b58ec49a8ebf69a12865bec0b2a62c674f409c77f6809b128ecc348c1f	Release 4-2.mp4
+thunder-terrace-20261210.zip	thunder-terrace/thunder-terrace-intro-high-oblique.mp4	17021747	17dffe36d344961bd3bd15cac6a8ed07c5093b33ccc40796963ccd034e004d97	Release 4-3.mp4
+thunder-terrace-20261210.zip	thunder-terrace/thunder-terrace-intro-original-path.mp4	13964378	c380ad3b0b0a879708db731cce1b93c859601c2b81d50945c9af0e7b4d3e6e43	Release 4-1.mp4
+thunder-terrace-20261210.zip	thunder-terrace/thunder-terrace-master.blend	23685657	63a59bed2743b2c4d12a567ee98f515066aad32e1317bde6c22c84aec29f3d5c	已發布無損重壓版，DEVLOG 記載原交付 SHA
+thunder-terrace-20261210.zip	thunder-terrace/thunder-terrace-stage.png	3699847	9d47f33dcb2b34557e18d768d2145799cd2f911a7fd0c2f5e9c6e35c80795816	main: docs/arena-cinematics/thunder-terrace/thunder-terrace-stage.png
+tide-harbor-20261210.zip	tide-harbor/DEVLOG.md	1305	0d0faec51be42072bc5f3c7ddb565008b780eeeadfadfb21c3c7dc889fab8236	正式 DEVLOG 已有補充；此為首輪原始文字紀錄
+tide-harbor-20261210.zip	tide-harbor/tide-harbor-intro-aerial.mp4	14252364	f709107af2b0aa73ef203e82eb446b55ffad4273e3e88f857a0549454b003d3e	Release 2-2.mp4
+tide-harbor-20261210.zip	tide-harbor/tide-harbor-intro-high-oblique.mp4	10546168	82424df0a022798eb849bcb6bd900c35d1a80a1607edc484173bd67eea3156d4	Release 2-3.mp4
+tide-harbor-20261210.zip	tide-harbor/tide-harbor-intro-original-path.mp4	7909035	b4c253aa4078c620588f1ab6e9f1423d266def97a42ad89f84bca51f56edb523	Release 2-1.mp4
+tide-harbor-20261210.zip	tide-harbor/tide-harbor-master.blend	5913301	107092709ae5290a1e70ad30f3d5c77f7c3cdfb2b9bc3b1f60439593a87bf1ea	main: docs/arena-cinematics/tide-harbor/tide-harbor-master.blend
+tide-harbor-20261210.zip	tide-harbor/tide-harbor-stage.png	3470038	50b86c64fe3de60fe58362b066549627c106ad19e4bef3b4700e6a2e927e020a	main: docs/arena-cinematics/tide-harbor/tide-harbor-stage.png

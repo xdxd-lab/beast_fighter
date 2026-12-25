@@ -1,0 +1,62 @@
+{
+  "blender": "4.3.2",
+  "check": "File reopened without auto-execution; no render or visual comparison claimed.",
+  "sources": [
+    {
+      "file": "dual-cast-snow-lod.blend",
+      "objects": 1973,
+      "meshes": 1429,
+      "scenes": 2,
+      "sounds": 0,
+      "cameras": 3
+    },
+    {
+      "file": "modular-scene.blend",
+      "objects": 601,
+      "meshes": 447,
+      "scenes": 1,
+      "sounds": 0,
+      "cameras": 1
+    },
+    {
+      "file": "skill-library-high.blend",
+      "objects": 343,
+      "meshes": 58,
+      "scenes": 1,
+      "sounds": 0,
+      "cameras": 1
+    },
+    {
+      "file": "skill-library-translucent.blend",
+      "objects": 343,
+      "meshes": 58,
+      "scenes": 1,
+      "sounds": 0,
+      "cameras": 1
+    },
+    {
+      "file": "skill-library.blend",
+      "objects": 343,
+      "meshes": 58,
+      "scenes": 1,
+      "sounds": 0,
+      "cameras": 1
+    },
+    {
+      "file": "snow-arena-layered.blend",
+      "objects": 2669,
+      "meshes": 1530,
+      "scenes": 3,
+      "sounds": 0,
+      "cameras": 4
+    },
+    {
+      "file": "tide-harbor-preflight.blend",
+      "objects": 65,
+      "meshes": 54,
+      "scenes": 4,
+      "sounds": 0,
+      "cameras": 4
+    }
+  ]
+}
