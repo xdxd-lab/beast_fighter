@@ -3369,8 +3369,7 @@ kbd {
   .top-actions .ghost { white-space: normal; }
 }
 
-/* Phones held sideways (e.g. 844x390): the bar, HUD and arena share the short height, so
-   the fighters and the bars are on screen together; commands and the log follow below. */
+/* Base landscape sizing, including very narrow viewports without room for a side panel. */
 @media (orientation: landscape) and (max-height: 500px) {
   .topbar { height: 46px; }
   main { padding: 6px 12px 12px; }
@@ -3429,6 +3428,123 @@ kbd {
   .stage:is(.pilot-video-playing,.pilot-handoff)::after { background: linear-gradient(#04070d 0 3.5%, transparent 3.5% 96.5%, #04070d 96.5%); }
   .help-grid ul { line-height: 1.4; }
   .modal.help .modal-actions { margin-top: 8px; }
+}
+
+/* Keep the play area and all five commands in the first safe viewport.
+   The log occupies its own row below it, including during intro and replay. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 480px) {
+  :root {
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --screen-h: 100vh;
+  }
+  @supports (height: 100dvh) {
+    :root { --screen-h: 100dvh; }
+  }
+  .topbar, main, .overlay {
+    padding-inline: max(8px, var(--safe-left)) max(8px, var(--safe-right));
+  }
+  .topbar { height: calc(46px + var(--safe-top)); padding-top: var(--safe-top); }
+  .brand-sub { display: none; }
+  .top-actions { gap: 5px; }
+  .top-actions .ghost { min-width: 44px; min-height: 44px; padding: 5px 9px; white-space: nowrap; }
+  .battle-wrap {
+    --log-h: 120px;
+    --gap: 6px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(154px, 24vw, 210px);
+    grid-template-rows: auto minmax(0, 1fr) var(--log-h);
+    gap: var(--gap);
+    /* Reserve the sticky bar, main's top padding and space for focus rings. */
+    height: calc(max(225px, var(--screen-h) - 58px - var(--safe-top) - var(--safe-bottom))
+                 + var(--gap) + var(--log-h));
+  }
+  .battle-bottom { display: contents; }
+  .battle-wrap .log { grid-column: 1 / -1; height: var(--log-h); }
+  .hud { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 4px; }
+  .hud-side { min-width: 0; padding: 4px 6px; }
+  .hud-side .hud-top { flex-direction: row; align-items: center; min-height: 17px; gap: 3px; }
+  .status-row { gap: 2px; }
+  .status { padding: 0 3px; }
+  .round-box { min-width: 0; }
+  .round-box .turn { font-size: 12px; }
+  .battle-wrap #stage { height: auto; container-type: size; border-radius: 12px; }
+  .stage[data-pilot="ready"] .pilot-model { --pilot-size: min(35cqw, 79cqh); bottom: 12%; }
+  .stage[data-pilot="ready"] .pilot-model.left { left: 10%; }
+  .stage[data-pilot="ready"] .pilot-model.right { right: 10%; }
+  .fighter { width: min(36cqw, 76cqh); height: min(36cqw, 76cqh); bottom: 14%; }
+  .fighter > .fighter-figure > svg { width: min(36cqw, 76cqh); height: auto; }
+  .nameplate { font-size: 11px; padding: 3px 8px; white-space: nowrap; }
+  .stage-banner:not(.ko) { font-size: min(7cqw, 17cqh); top: 27%; }
+  .stage-banner small { margin-top: 10px; font-size: max(11px, .3em); }
+  .frame-callout { top: 4%; padding: 3px 9px; font-size: 11px; }
+  .fx-text, .fx-text.shield { font-size: 22px; }
+  .fx-text.crit { font-size: 28px; }
+  .commands {
+    grid-area: 1 / 2 / 3 / 3;
+    container-type: size;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    padding: 5px;
+    border-radius: 12px;
+  }
+  .command-head { justify-content: center; margin-bottom: 4px; }
+  .command-title { font-size: 13px; line-height: 18px; color: var(--gold); }
+  .command-sub, .waiting.show, .cmd .tag, .cmd .key, .cmd small { display: none; }
+  .cmd-grid { grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; gap: 5px; }
+  .cmd {
+    min-height: 44px;
+    padding: 2px 7px;
+    border-radius: 8px;
+    justify-content: center;
+    line-height: 1.25;
+  }
+  .cmd b { font-size: 14px; }
+  .cmd .cost { top: calc(50% - 17px); right: 4px; font-size: 11px; padding: 1px 4px; }
+  .cmd :is(.meta, .short), .cmd:is(.t-guard, .t-focus, .stun-skip) small {
+    display: block;
+    font-size: 11px;
+    margin-top: 2px;
+    opacity: 1;
+  }
+  .cmd:disabled { opacity: .65; }
+  .cmd:has(.short) .meta { display: none; }
+  .cmd:focus-visible { outline-offset: 1px; z-index: 1; }
+  /* On zoomed screens, let guard and focus share the fourth row. */
+  @container (height < 262px) {
+    .cmd-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cmd:not(.t-guard, .t-focus) { grid-column: 1 / -1; }
+    .cmd:is(.t-guard, .t-focus) { align-items: center; padding-inline: 2px; }
+    .cmd .guard-duration { display: none; }
+  }
+  .commands:has(.cmd-note) .command-head { display: none; }
+  .commands:has(.cmd-note) .cmd-grid { grid-row: 1 / -1; }
+  .cmd-note { text-align: center; font-size: 14px; padding: 8px; }
+  .overlay { padding-block: max(8px, var(--safe-top)) max(8px, var(--safe-bottom)); }
+  .modal {
+    max-height: calc(var(--screen-h) - max(8px, var(--safe-top)) - max(8px, var(--safe-bottom)));
+    padding: 10px 12px;
+  }
+  .modal.result p { font-size: 14px; line-height: 1.4; }
+  .result-stats th, .result-stats td { padding-block: 2px; }
+  .modal.settings { grid-template-columns: 1fr 1fr 1.25fr; gap: 3px 6px; }
+  .modal.settings .eyebrow { display: none; }
+  .modal.settings fieldset { min-width: 0; padding: 4px 6px 7px; }
+  .slider-row { grid-template-columns: 40px minmax(0,1fr) 32px; gap: 3px; font-size: 13px; }
+  .slider-row input { min-width: 0; }
+  .segmented { gap: 3px; margin-top: 3px; }
+  .segmented span { padding: 5px; }
+  .setting-label { margin: 4px 0; }
+  .modal-actions button { min-height: 44px; padding: 6px 12px; }
+  @media (max-width: 600px) {
+    #btnRef { display: none; }
+    .brand { font-size: 13px; }
+    .modal.result { grid-template-columns: minmax(0, 1fr); }
+    .modal.result > * { grid-column: 1; }
+    .modal.result > .result-portrait { display: none; }
+  }
 }
 
 /* FIGHT stays reachable from the top of the long select page: the row docks to the
@@ -3492,6 +3608,18 @@ kbd {
   animation: none !important;
   transform: none !important;
 }
+/* The pressure ring stays on the floor, behind the landing fighter. */
+.fighter[data-track="ko"].pose-ko::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 calc(var(--pilot-ground, 14%) - 6%);
+  height: 12%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse closest-side, transparent 56%, #fff4c64d 77%, #fffbe1dc 86%, transparent 98%);
+  transform: var(--landing-ring, scale(0));
+  opacity: var(--landing-alpha, 0);
+  pointer-events: none;
+}
 .fighter[data-track="ko"].pose-ko > .fighter-figure > svg {
   transform: translateY(6%) rotate(-72deg) !important;
   transform-origin: 50% 64%;
@@ -3529,6 +3657,10 @@ kbd {
 }
 [data-motion="reduced"] .stage :is(.afterimage,.speed-sweep,.impact-burst) { display: none; }
 
-/* Keep the flame's warm outline on pale arenas. The WebP glow stays underneath. */
+/* Feather the backing texture around the lit head, preserving the SVG core. */
+.pilot-projectile:is([data-pilot-fx="fireball"],[data-pilot-fx="ember"]) {
+  mask-image: radial-gradient(ellipse 52% 42% at var(--pilot-pivot-x) var(--pilot-pivot-y), #000 12%, transparent 88%);
+}
+.sequence-layer[data-move="panda.s2"],
 .sequence-layer:is([data-move="bear.basic"],[data-move="bear.s1"]) { mix-blend-mode: normal; }
 [data-motion="reduced"] .stage.in-combat .fighter.afterimage { display: none; }

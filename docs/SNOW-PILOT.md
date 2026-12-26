@@ -14,6 +14,8 @@ HTTP(S) 下預設採用六名角色的 3D 預渲染造型與招式。選角畫�
 
 ### 離線重建角色動作
 
-[雪山原始母檔](arena-cinematics/snow-arena/original/README.md) 包含兩套角色棚。遊戲只讀取輸出的 WebP 圖包。每位角色的 `motion-{id}.json` 包含兩種配色的蓄力、收招、失去平衡、戰敗與勝利姿勢。糰糰另有反手掌，合計 62 張透明圖。動作圖尚未就緒時，同一個姿勢會回退到基本角色包。
+[雪山原始母檔](arena-cinematics/snow-arena/original/README.md) 包含兩套角色棚。遊戲只讀取輸出的 WebP 圖包。每位角色的 `motion-{id}.json` 包含兩種配色的蓄力、收招、失去平衡、兩個倒地過渡姿勢、戰敗與勝利姿勢。糰糰另有反手掌，合計 86 張透明圖。
+
+失衡後的兩格由角色棚的 3D 關節產生。啾槌的巨槌先下墜，坦波的耳朵和璃璃的觸手稍後才跟上。波洛的火焰跟著法杖，落地才熄滅。檢視時可按配色依序排列 `stagger`、`fall1`、`fall2`、`down`，確認道具握點和著地輪廓。
 
 在獨立的 Python 3.11 環境安裝 `bpy==4.5.3`、`numpy==1.26.4` 與 `Pillow==13.0.0`，從專案根目錄執行 `python scripts/render-motion.py .qa/motion`。腳本以 Cycles 輸出 352×352 RGBA 圖片，檢查透明邊界後編成六個 JSON。檢視兩種配色、武器握點、腳底高度及輪廓後，只把 `motion-*.json` 放入 `assets/pilot/packs/`。不同平台的渲染結果可能有輕微像素差異。

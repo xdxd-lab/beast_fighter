@@ -9,8 +9,8 @@
   const Intros = root.BeastBrawl.Intros;
   const IDS = new Set(Art.fighterIds);
   const POSE_FILE = { idle: 'idle', ready: 'idle', charge: 'cast', release: 'cast', palm: 'cast',
-    strike: 'cast', recover: 'idle', hit: 'hit', guard: 'defend', stagger: 'hit', ko: 'ko', victory: 'idle' };
-  const MOTION_FILE = { charge: 'charge', recover: 'follow', palm: 'palm', stagger: 'stagger', ko: 'down', victory: 'victory' };
+    strike: 'cast', recover: 'idle', hit: 'hit', guard: 'defend', stagger: 'hit', fall1: 'hit', fall2: 'hit', ko: 'ko', victory: 'idle' };
+  const MOTION_FILE = { charge: 'charge', recover: 'follow', palm: 'palm', stagger: 'stagger', fall1: 'fall1', fall2: 'fall2', ko: 'down', victory: 'victory' };
   const BARRIERS = ['shield', 'fortress', 'guard'];
   const PIVOTS = { shield: [52.42,97.75], fortress: [50,88.38], guard: [50.20,84.51] };
   function pivot(el, key) {
@@ -149,6 +149,11 @@
         actor.dataset.pose = key;
         actor.src = texture(key);
       }
+    }
+    // Take one readiness snapshot at KO start. Never insert a late frame
+    // into a fall already in progress, or play just one half of the pair.
+    function hasFall(side) {
+      return ['stagger','fall1','fall2','down'].every(name => has(fighterPath(fighters[side],name)));
     }
     function warmPose(f, side, name) {
       void prime(fighterPath(f,name)).then(ok => {
@@ -364,7 +369,7 @@
       // Optional packs: decode only these fighters' chosen palettes. A bad frame
       // falls back independently to the original cast or idle, never blocks play.
       fighters.forEach((f,side) => {
-        const variants = ['charge','follow','stagger','down','victory'];
+        const variants = ['charge','follow','stagger','fall1','fall2','down','victory'];
         if (f.character.id === 'panda') variants.push('palm');
         variants.forEach(name => warmPose(f,side,name));
       });
@@ -399,7 +404,7 @@
       images.clear();
     }
 
-    return { prepare, dispose, setPose, updateBarrier, deploy, drawShot, clearSkill, sound };
+    return { prepare, dispose, setPose, hasFall, updateBarrier, deploy, drawShot, clearSkill, sound };
   }
   (root.BeastBrawl = root.BeastBrawl || {}).PilotArt = Object.freeze({ enabled, activate, skillBarrier, mediaTier });
 })(window);

@@ -83,6 +83,7 @@ resolveRound()
 
 - **舞台**：每次出手建立一組可重用的特效節點，以相同座標驅動投射物、SVG 裝飾與 Canvas 粒子。
 - **多發與結算**：`presentAction` 只呼叫一次 `Engine.resolveAction`。出手前的顯示快照先反映 MP 消耗與護盾自然流失，前幾發只提供視覺回饋。到達 `plan.contact` 才呈現最終血盾、飄字與命中反應。完全吸收時只有盾面反應。
+- **倒地過渡**：在 KO 開始時一次確認失衡、兩張過渡圖與倒地圖是否全數就緒。缺圖時跳過兩張過渡圖，避免中途插入遲到的影格。每名角色的兩次換圖及著地時間由 `reactions[id].fall` 指定。減少動態時直接顯示倒地姿勢。
 - **合成成本**：舞台宣告 `contain: layout paint` 與 `isolation: isolate`，角色只提升 `transform`；HP／MP 條用 `scaleX`；畫面內的元素不使用 `backdrop-filter`。
 - **品質分級**：`html[data-quality]` 為 `high` 或 `low`。`low` 由 CSS 關閉混色、背景模糊與掃描線，由 JS 略過殘影並縮小粒子上限。設定為「自動」時，粒子系統以 90 格為一個量測窗，連續兩個窗的平均每格都超過約 24 ms 才會切到 `low`；超過 100 ms 的格（分頁切回、暫停）不列入，避免一次卡頓就讓整場降級。
 - **減少動態效果**：`html[data-motion="reduced"]` 由 CSS 停用閃光與待機循環動畫；畫面震動、鏡頭推近與殘影則在 JS 端略過，粒子數量也會減少。`main.js` 套用設定前，CSS 直接依系統的 `prefers-reduced-motion` 縮短動畫。
@@ -112,7 +113,7 @@ resolveRound()
 | --- | --- | --- |
 | 單元 | `node --test tests/*.test.js` | 角色資料完整性、RNG、回合順序、傷害公式、被動、狀態、勝負、CPU AI、重播一致性、36 組對戰都能結束、720 場固定 seed 對戰結果的雜湊與 v10.5.0 一致（`seed-parity.test.js`）；擂台、開場運鏡、圖包索引與版本標示 |
 | 端到端 | `scripts/qa/smoke_test.py`（headless Chrome，透過 CDP 控制） | 選角、觀戰打到結算、純鍵盤對戰、中途重開、console 錯誤、390 px 版面 |
-| 端到端 | `pilot_view_test.py`、`arena_picker_test.py`、`select_detail_test.py`、`jelly_shields_test.py`、`choreography_test.py` | 3D 美術冷啟動與回退、右側角色朝向、場景選擇與懶載入、320–390 px 選角詳情、護盾數值、多發與主擊同步 |
+| 端到端 | `pilot_view_test.py`、`arena_picker_test.py`、`select_detail_test.py`、`jelly_shields_test.py`、`choreography_test.py`、`ko_test.py` | 3D 美術冷啟動與回退、右側角色朝向、場景選擇與懶載入、320–390 px 選角詳情、護盾數值、多發與主擊同步、雙配色 KO 與勝利姿勢 |
 | 素材 | `scripts/qa/render_assets.py` | 經本機 HTTP 伺服器重新產生 favicon PNG、分享預覽圖與 README 圖片 |
 | 音訊 | `scripts/qa/audio_check.py` | 離線渲染後量測 300 Hz 以上響度，輸出 WAV 試聽檔 |
 

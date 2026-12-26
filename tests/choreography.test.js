@@ -101,10 +101,51 @@ test('all flights converge on their authored contact and disappear on a hit', ()
   }
 });
 
+test('every volley mirrors its flight and miss path, including each meteor lane', () => {
+  const from = { x:332, y:313, ground:439 }, to = { x:718, y:287, ground:444 };
+  const mirror = p => ({ ...p, x:1000-p.x });
+  for (const [id,skill] of lineup) {
+    const plan = C.action(id,skill.id);
+    for (const beat of plan.beats) {
+      for (const hit of [true,false]) {
+        for (const ms of [beat.start, (beat.start+beat.end)/2, beat.end-1, beat.end+48]) {
+          const left = Art.frame(skill.fx,ms,hit,0,from,to,beat,plan.duration);
+          const right = Art.frame(skill.fx,ms,hit,1,mirror(from),mirror(to),beat,plan.duration);
+          const label = id + '.' + skill.id + ' at ' + ms;
+          if (!left || !right) {
+            assert.equal(left,right,label);
+            continue;
+          }
+          assert.ok(Math.abs(left[0]+right[0]-1000) < 1e-8,label);
+          assert.equal(left[1],right[1],label);
+          assert.equal(left[6],right[6],label);
+        }
+      }
+    }
+  }
+});
+
+test('missed meteor fragments fade separately before the final pass', () => {
+  const plan = C.action('bear','s2');
+  const from = { x:332, y:313 }, to = { x:718, y:287 };
+  const sample = (beat,ms) => Art.frame('meteor',ms,false,0,from,to,beat,plan.duration);
+  for (const beat of plan.beats.slice(0,-1)) {
+    const first = sample(beat,beat.end), later = sample(beat,beat.end+64);
+    assert.ok(later[0] > first[0] && later[1] >= first[1]);
+    assert.ok(later[6] < first[6]);
+    assert.equal(sample(beat,plan.contact),null);
+  }
+  // At 640×288 the 462×162 stage needs ~55px of horizontal clearance
+  // for the rock and the target's head, even before the fade begins.
+  const main = sample(plan.beats.at(-1),plan.contact);
+  assert.ok((main[0]-to.x)*462/1000 >= 55);
+  assert.ok((to.y-main[1])*162/520 >= 40);
+});
+
 test('motion packs contain both palettes of transparent 352px WebPs', () => {
   for (const { id } of CHARACTERS) {
     const pack = require('../assets/pilot/packs/motion-' + id + '.json');
-    const names = ['charge','follow','stagger','down','victory'];
+    const names = ['charge','follow','stagger','fall1','fall2','down','victory'];
     if (id === 'panda') names.push('palm');
     for (const palette of ['a','b']) {
       for (const name of names) {
@@ -115,6 +156,139 @@ test('motion packs contain both palettes of transparent 352px WebPs', () => {
         assert.equal(data.readUIntLE(24,3)+1,352,key);
         assert.equal(data.readUIntLE(27,3)+1,352,key);
       }
+    }
+  }
+});
+
+test('seven palms stop at the near shoulder or shield without crowding the face', () => {
+  const plan = C.moves['panda.s2'];
+  for (const dir of [1, -1]) {
+    const panda = { id:'panda', x:500-dir*245, ground:420, w:270, h:320, dir };
+    const elephant = { ...panda, id:'elephant', x:500+dir*245, dir:-dir };
+    const goal = C.aim(elephant,false,true);
+    const shield = C.aim(elephant,true);
+    assert.deepEqual(C.aim(elephant,true,true), shield);
+    assert.ok((goal.x-shield.x)*dir > 0);
+    assert.ok((C.aim(elephant,false).x-goal.x)*dir > 0);
+    const tip = C.emitter(panda,'shadow');
+    const reach = C.gap(panda,goal,tip);
+    for (let ms=plan.launch; ms<=plan.contact; ms+=8) {
+      const pose = C.motion(plan.keys,ms,reach);
+      const face = C.point(panda,[.66,.36],pose);
+      assert.ok((elephant.x-face.x)*dir > .32*elephant.w);
+    }
+    for (const beat of plan.beats) {
+      const from = C.point(panda,tip,C.motion(plan.keys,beat.start,reach));
+      const [x,y] = Art.frame('shadow',beat.end-1,true,dir===1 ? 0 : 1,from,goal,beat,plan.duration);
+      assert.ok(Math.abs(x-goal.x)<3 && Math.abs(y-goal.y-beat.offset)<3);
+    }
+  }
+});
+
+test('missed lunges stop short, and the dive fits the available headroom', () => {
+  const short = { ground:437, h:411 };
+  const lift = C.diveLift(short);
+  assert.ok(lift > 0 && lift < 1);
+  assert.ok(short.ground - short.h*(.36*lift + .89) >= -1e-8);
+  assert.equal(C.diveLift({ ground:437, h:256 }),1);
+  for (const [id,skill] of lineup) {
+    const plan = C.action(id,skill.id);
+    if (!plan.keys.some(key => key[6])) continue;
+    for (const dir of [1,-1]) {
+      const actor = { ...short, id, w:280, dir, x:500-dir*260 };
+      const defender = { ...actor, id:'jelly', dir:-dir, x:500+dir*260 };
+      const goal = C.aim(defender,false,skill.id==='s2' && id==='panda');
+      const tip = C.emitter(actor,skill.fx);
+      const hit = C.gap(actor,goal,tip), miss = C.gap(actor,goal,tip,false);
+      assert.ok(miss < hit && miss >= 0);
+      for (let ms=0; ms<plan.duration; ms+=8) {
+        const body = C.motion(plan.keys,ms,miss);
+        const front = C.point(actor,tip,body);
+        assert.ok((defender.x-front.x)*dir > .32*defender.w, id + '.' + skill.id);
+      }
+    }
+  }
+});
+
+test('missed palms dissolve locally and ranged volleys clear the head on both sides', () => {
+  for (const [id,skill] of lineup) {
+    const kind = Art.definition[skill.fx]?.[1];
+    if (kind !== 'palm' && kind !== 'travel') continue;
+    const plan = C.action(id,skill.id);
+    for (const dir of [1,-1]) {
+      const box = { id:'jelly', x:500+dir*260, w:280, h:411, ground:437, dir:-dir };
+      const goal = C.aim(box,false,kind==='palm');
+      const from = { x:500-dir*160, y:320 };
+      for (const beat of plan.beats) {
+        const sample = (ms,hit=false) => Art.frame(skill.fx,ms,hit,dir===1 ? 0 : 1,
+          from,goal,beat,plan.duration,box);
+        const before = sample(beat.end-1);
+        assert.equal(sample(beat.end,true),null);
+        assert.ok(Math.abs(sample(beat.end-.001,true)[0]-goal.x)<.01);
+        if (kind==='palm') {
+          assert.ok((box.x-before[0])*dir > box.w*.48);
+          assert.ok(before[6] < .02);
+          assert.equal(sample(beat.end),null);
+        } else {
+          assert.ok(before[1] < box.ground - .8*box.h);
+          assert.ok((sample(beat.end)[0]-goal.x)*dir > 0);
+          if (beat.size < 1) assert.equal(sample(plan.contact),null);
+        }
+      }
+    }
+  }
+});
+
+test('six falls land on compression and keep pose order at all tempos', () => {
+  const landings = new Set();
+  for (const { id } of CHARACTERS) {
+    const reaction = C.reactions[id];
+    const [first, second, down] = reaction.fall;
+    landings.add(down);
+    assert.ok(80 < first && first < second && second < down && down < 900);
+    const atContact = C.motion(reaction.ko, down);
+    assert.ok(atContact[3] > 1 && atContact[4] < 1, id);
+    assert.deepEqual(C.motion(reaction.ko, 1220).slice(1), [0,0,1,1,0]);
+    for (const tempo of [1,1.5,2,4]) {
+      for (const extended of [true,false]) {
+        const poses = new Set();
+        for (let frame=0; frame*tempo*1000/60 < 1220; frame++) {
+          const ms = frame*tempo*1000/60;
+          poses.add(C.koPose(reaction, ms, extended, false));
+          assert.equal(C.koPose(reaction, ms, extended, true), 'ko');
+        }
+        assert.deepEqual([...poses], extended ?
+          ['hit','stagger','fall1','fall2','ko'] : ['hit','stagger','ko']);
+      }
+    }
+  }
+  assert.equal(landings.size, 6);
+});
+
+test('fall correction leaves airborne poses alone and follows the mirrored landing support', () => {
+  for (const { id } of CHARACTERS) {
+    const reaction = C.reactions[id];
+    const airborne = C.motion(reaction.ko, reaction.fall[1]);
+    const adjusted = C.grounded(id, airborne, 'fall2');
+    assert.ok(adjusted[1] <= airborne[1], id);
+    if (id === 'panda' || id === 'hummingbird') assert.deepEqual(adjusted, airborne);
+    for (let ms = reaction.fall[2]; ms <= 1220; ms += 8) {
+      const pose = C.motion(reaction.ko, ms);
+      const landed = C.grounded(id, pose, 'down');
+      assert.ok(landed.every(Number.isFinite));
+      assert.deepEqual(landed.slice(2), pose.slice(2));
+      assert.equal(landed[0], pose[0]);
+      assert.ok(Math.abs(landed[1]) < 10);
+    }
+  }
+  // The hammer and the feet sit at opposite ends of the sprite. Project
+  // both through CSS space at impact, after the rebound, and at rest.
+  for (const dir of [-1, 1]) {
+    const box = { x:500, ground:400, w:352, h:352, dir };
+    for (const ms of [462,680,840]) {
+      const pose = C.grounded('hummingbird', C.motion(C.reactions.hummingbird.ko, ms), 'down');
+      const feet = [86,324].map(x => C.point(box,[x/352,323/352],pose).y);
+      assert.ok(Math.abs(Math.max(...feet) - (400 + 310 - 352*C.sole)) < .01);
     }
   }
 });

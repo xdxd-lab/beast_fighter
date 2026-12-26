@@ -4,6 +4,24 @@
 
 ## [Unreleased]
 
+## [10.9.0] — 2026-12-26
+
+這次更新改善短橫屏操作和戰鬥演出。傷害結算、亂數順序與命中時點維持不變。
+
+### Changed
+
+- 糰糰的七掌改為交替掌印，落點靠近對手迎擊側，減少身體互相遮擋。波洛的火球保留亮芯，外焰改用半透明漸層。
+- 六名角色各新增兩個倒地過渡姿勢，雙配色共 24 張。角色各有不同的著地節奏，開啟減少動態時直接顯示倒地結果。
+- 護盾吸收傷害時漾開水波，最後一點護盾耗盡才出現裂紋和碎片。
+- 短橫屏讓戰場、血量與五個指令同時可見。防禦顯示承傷減少 45%，凝神顯示回復 14 MP。
+- 調整蓄力尾跡與受擊動作。攻擊落空時，近身角色在對手身前停下，掌影逐發消散，飛行道具從頭頂掠過。
+- GitHub Actions 新增短橫屏指令、旋轉與縮放回歸測試，保留畫面截圖。
+
+### Fixed
+
+- 修正倒地時角色浮空或陷入地面、減少動態模式短暫閃現過渡姿勢，以及快取舊版動作包導致缺少新姿勢的問題。
+- 修正白夜隕星左右軌跡不對稱、落空時副彈殘影重疊，以及短橫屏天空墜星槌舉槌時被舞台上緣裁切的問題。
+
 ## [10.8.0] — 2026-12-26
 
 六名角色的 18 招、受擊與倒地動作，加上共用防禦和凝神，共更新 32 項戰鬥演出。多發攻擊仍只結算一次。
@@ -165,8 +183,9 @@ V10 把 V9 原型整理成可長期維護、可測試的商業級網頁遊戲。
 
 - 以 V9 Ultimate Overhaul Edition 作為 GitHub Pages 的網頁入口，所有程式都放在單一 `index.html`。
 
-[Unreleased]: https://github.com/xdxd-lab/beast_fighter/compare/v10.8.0...HEAD
-[10.8.0]: https://github.com/xdxd-lab/beast_fighter/compare/v10.7.0...v10.8.0
+[Unreleased]: https://github.com/xdxd-lab/beast_fighter/compare/v10.9.0...HEAD
+[10.9.0]: https://github.com/xdxd-lab/beast_fighter/compare/51b4ddd...v10.9.0
+[10.8.0]: https://github.com/xdxd-lab/beast_fighter/compare/v10.7.0...51b4ddd
 [10.7.0]: https://github.com/xdxd-lab/beast_fighter/compare/v10.6.0...v10.7.0
 [10.6.0]: https://github.com/xdxd-lab/beast_fighter/compare/v10.5.0...v10.6.0
 [10.5.0]: https://github.com/xdxd-lab/beast_fighter/compare/6a20c08...v10.5.0
