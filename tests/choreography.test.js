@@ -118,3 +118,28 @@ test('motion packs contain both palettes of transparent 352px WebPs', () => {
     }
   }
 });
+
+test('seven palms stop at the near shoulder or shield without crowding the face', () => {
+  const plan = C.moves['panda.s2'];
+  for (const dir of [1, -1]) {
+    const panda = { id:'panda', x:500-dir*245, ground:420, w:270, h:320, dir };
+    const elephant = { ...panda, id:'elephant', x:500+dir*245, dir:-dir };
+    const goal = C.aim(elephant,false,true);
+    const shield = C.aim(elephant,true);
+    assert.deepEqual(C.aim(elephant,true,true), shield);
+    assert.ok((goal.x-shield.x)*dir > 0);
+    assert.ok((C.aim(elephant,false).x-goal.x)*dir > 0);
+    const tip = C.emitter(panda,'shadow');
+    const reach = C.gap(panda,goal,tip);
+    for (let ms=plan.launch; ms<=plan.contact; ms+=8) {
+      const pose = C.motion(plan.keys,ms,reach);
+      const face = C.point(panda,[.66,.36],pose);
+      assert.ok((elephant.x-face.x)*dir > .32*elephant.w);
+    }
+    for (const beat of plan.beats) {
+      const from = C.point(panda,tip,C.motion(plan.keys,beat.start,reach));
+      const [x,y] = Art.frame('shadow',beat.end-1,true,dir===1 ? 0 : 1,from,goal,beat,plan.duration);
+      assert.ok(Math.abs(x-goal.x)<3 && Math.abs(y-goal.y-beat.offset)<3);
+    }
+  }
+});

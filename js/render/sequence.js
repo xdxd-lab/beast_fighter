@@ -51,12 +51,34 @@
   const contactRing = '<circle r="26" fill="none" stroke="currentColor" stroke-width="4"/>' +
     '<path d="M0 -43V-21M0 21V43M-43 0H-21M21 0H43" stroke="white" stroke-width="5" stroke-linecap="round"/>';
 
-  // An opaque centre surrounded by translucent tongues of fire. The original
-  // texture supplies the soft outer glow. Local +x points along the shot.
-  const flame = '<path fill="#ec3913" opacity=".86" d="M-85-15Q-63-6-49-11L-61-24Q-43-22-28-17C-12-11-6-31 13-17C35-1 18 27-4 22Q-24 20-40 10L-62 10L-45 5Q-66 1-85-15Z"/>' +
-    '<path fill="#ff8718" d="M-66-8Q-48 0-33-5L-42-14C-19-9-9-20 6-16C24-11 22 17 1 18Q-7 18-28 9L-21 6Q-42 5-66-8Z"/>' +
-    '<path fill="#ffda38" d="M-40-4Q-25 0-9-11A14 14 0 1 1-5 13Q-20 8-40-4Z"/>' +
-    '<path fill="#fffbd3" d="M-20 0L-3-8A9 9 0 1 1-3 8Z"/>';
+  // Mirror the asymmetric thumb and wrist on alternate strikes.
+  const paw = `<g stroke="#235747" stroke-opacity=".77" stroke-width="2.1" fill="#ceff96" fill-opacity=".59">
+    <path d="M-35-9Q-17-7-13-15C-3-27 13-16 10-5Q7 0 11 7C14 20 2 24-9 17Q-19 10-36 14L-21 2Z"/>
+    <ellipse cx="10" cy="-21" rx="7" ry="6"/>
+    <ellipse cx="21" cy="-9" rx="8" ry="7"/>
+    <ellipse cx="22" cy="8" rx="8" ry="7"/>
+    <ellipse cx="10" cy="22" rx="7" ry="6"/>
+    <ellipse cx="-19" cy="20" rx="9" ry="6" transform="rotate(28 -19 20)"/>
+    </g><path d="M-18 1Q-4-14 3-7Q-4-8-10 1Z" fill="white"/>`;
+  const palmFlash = '<path fill="#fffbd7" d="M-48 0L-10-6L-20-30L1-12L21-39L11-8L42-4L12 4L28 28L3 12L-12 35L-9 10Z"/>';
+  // Share the paint servers across the volley. Only the outer fire fades,
+  // keeping the core visible against the light snow and theater backdrops.
+  const firePaint = `<defs>
+    <linearGradient id="flameTail">
+      <stop stop-color="#ff5720" stop-opacity="0"/>
+      <stop offset=".54" stop-color="#ff5010" stop-opacity=".66"/>
+      <stop offset="1" stop-color="#ffac19" stop-opacity=".34"/>
+    </linearGradient>
+    <radialGradient id="flameHead">
+      <stop stop-color="#fffde4"/><stop offset=".32" stop-color="#fff6a1"/>
+      <stop offset=".54" stop-color="#ffbe26"/><stop offset=".76" stop-color="#ff6212" stop-opacity=".88"/>
+      <stop offset="1" stop-color="#f1370a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>`;
+  const flame = `<path fill="url(#flameTail)" d="M-98-19Q-60-1-42-10L-62-26C-28-10-15-31 6-19C33-6 19 26-7 21Q-48 7-74 17L-46 4Q-72 1-98-19Z"/>
+    <ellipse rx="32" ry="28" fill="url(#flameHead)"/>
+    <path fill="#ffdc49" opacity=".8" d="M-66-6Q-32 4-8-10L0 11Q-34 9-66-6Z"/>
+    <path fill="#fffbd3" d="M-24 1L-3-8A9 9 0 1 1-3 8Z"/>`;
 
   // Geometry in sprite percentages stays circular even on a narrow stage.
   function ornaments(art, plan, barrier, hit) {
@@ -112,11 +134,14 @@
     const track = barrier ? [] : plan.beats;
     const drawOrnaments = ornaments(art, plan, barrier, hit);
     const cue = group(art, focusRing);
+    const palms = fx === 'shadow' && skill.id === 's2';
+    const fire = fx === 'ember' || fx === 'fireball';
+    if (fire) art.insertAdjacentHTML('beforeend', firePaint);
     const shots = track.map((beat, slot) => {
       const vector = group(art, '');
       vector.dataset.beat = String(slot+1);
-      const spark = group(art, contactRing);
-      const core = fx === 'ember' || fx === 'fireball' ? group(art,flame) : null;
+      const spark = group(art, palms && !defended ? palmFlash : contactRing);
+      const core = fire || palms ? group(art, fire ? flame : paw) : null;
       return { beat, vector, spark, core };
     });
     const hitKeys = C.reactions[target.dataset.char].hit;
@@ -128,7 +153,7 @@
     let box, goal, muzzle, reach, origin;
     function layout() {
       box = measure(stage, actor, side);
-      goal = C.aim(measure(stage, target, 1-side), defended);
+      goal = C.aim(measure(stage, target, 1-side), defended, palms);
       muzzle = C.emitter(box, fx);
       reach = C.gap(box, goal, muzzle);
       origin = C.aim(box, false);
@@ -164,7 +189,13 @@
           if (!vector.firstChild) vector.innerHTML = Sprites.localEffect(side, skill);
           place(vector, x, y, scale, angle, opacity);
         } else vector.style.display = 'none';
-        if (core) {
+        if (palms && !reduced) {
+          const hand = slot % 2 ? -1 : 1;
+          const r = scale / 215;
+          core.style.display = '';
+          core.setAttribute('transform', `translate(${x} ${y}) scale(${box.dir*box.w*r} ${hand*box.h*r}) rotate(-17)`);
+          core.setAttribute('opacity', Math.min(.96, opacity*1.23));
+        } else if (fire) {
           const t = clamp((ms-beat.start)/(beat.end-beat.start));
           const dy = goal.y + beat.offset - (hit ? 0 : 97) - from.y - Math.PI*beat.rise*Math.cos(Math.PI*t);
           const dx = Math.max(1,Math.abs(goal.x-from.x));
@@ -180,9 +211,11 @@
 
       // Preliminary contacts never invoke the engine, HUD, stats or hit-stop.
       const age = ms-beat.end;
-      const show = hit && !support && !reduced && age >= 0 && age < 126 && (!main || defended);
+      const flash = palms && !defended;
+      const lifetime = flash ? 76 : 126;
+      const show = hit && !support && !reduced && age >= 0 && age < lifetime && (!main || defended);
       if (show) {
-        const p = age/126;
+        const p = age/lifetime;
         spark.style.color = defended ? '#a1efff' : 'inherit';
         place(spark, goal.x, fx === 'shockwave' ? goal.ground : goal.y+beat.offset, beat.size*(.55+1.15*p), 18+60*p, .94*(1-p));
       } else spark.style.display = 'none';

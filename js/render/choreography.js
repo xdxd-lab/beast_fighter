@@ -65,7 +65,7 @@
     'panda.s2': move(744, 928, 1210, [
       [94,-4,3,-8,1.09,.9], [165,0,-3,6,1,1,.46],
       ...Array.from({ length: 6 }, (_, i) => [225+i*82,0,i%2 ? 1 : -3,i%2 ? 9 : -7,1.03,.97,i%2 ? .74 : .59]),
-      [703,0,3,-13,1.1,.89,.48], [804,0,-2,14,1.08,1,.84],
+      [703,0,3,-13,1.1,.89,.48], [804,0,-2,8,1.04,1,.82],
       [928,0,0,7,1,1,.86], [1040,0,-6,-8,1,1,.46],
     ], 0, Array.from({ length: 6 }, (_, i) =>
       [175+i*82,341+i*82,i%2 ? -25 : 34,.56+i*.035,i%2 ? 21 : -23])),
@@ -171,9 +171,11 @@
       ground: box.ground,
     };
   }
-  function aim(box, defended) {
+  function aim(box, defended, palms = false) {
     const uv = anchors[box.id].torso;
-    return point(box, defended ? [.79, .54] : uv);
+    // The paw lands on the near shoulder, leaving the two faces apart.
+    if (defended) return point(box, [.79, .54]);
+    return point(box, palms ? [.67, uv[1]] : uv);
   }
   function emitter(box, fx, pose = 'cast') {
     if (pose === 'charge' && !box.classic) return anchors[box.id].charge;

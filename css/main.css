@@ -3529,6 +3529,10 @@ kbd {
 }
 [data-motion="reduced"] .stage :is(.afterimage,.speed-sweep,.impact-burst) { display: none; }
 
-/* Keep the flame's warm outline on pale arenas. The WebP glow stays underneath. */
+/* Feather the backing texture around the lit head, preserving the SVG core. */
+.pilot-projectile:is([data-pilot-fx="fireball"],[data-pilot-fx="ember"]) {
+  mask-image: radial-gradient(ellipse 52% 42% at var(--pilot-pivot-x) var(--pilot-pivot-y), #000 12%, transparent 88%);
+}
+.sequence-layer[data-move="panda.s2"],
 .sequence-layer:is([data-move="bear.basic"],[data-move="bear.s1"]) { mix-blend-mode: normal; }
 [data-motion="reduced"] .stage.in-combat .fighter.afterimage { display: none; }
