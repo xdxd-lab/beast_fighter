@@ -169,3 +169,31 @@ test('six falls land on compression and keep pose order at all tempos', () => {
   }
   assert.equal(landings.size, 6);
 });
+
+test('fall correction leaves airborne poses alone and follows the mirrored landing support', () => {
+  for (const { id } of CHARACTERS) {
+    const reaction = C.reactions[id];
+    const airborne = C.motion(reaction.ko, reaction.fall[1]);
+    const adjusted = C.grounded(id, airborne, 'fall2');
+    assert.ok(adjusted[1] <= airborne[1], id);
+    if (id === 'panda' || id === 'hummingbird') assert.deepEqual(adjusted, airborne);
+    for (let ms = reaction.fall[2]; ms <= 1220; ms += 8) {
+      const pose = C.motion(reaction.ko, ms);
+      const landed = C.grounded(id, pose, 'down');
+      assert.ok(landed.every(Number.isFinite));
+      assert.deepEqual(landed.slice(2), pose.slice(2));
+      assert.equal(landed[0], pose[0]);
+      assert.ok(Math.abs(landed[1]) < 10);
+    }
+  }
+  // The hammer and the feet sit at opposite ends of the sprite. Project
+  // both through CSS space at impact, after the rebound, and at rest.
+  for (const dir of [-1, 1]) {
+    const box = { x:500, ground:400, w:352, h:352, dir };
+    for (const ms of [462,680,840]) {
+      const pose = C.grounded('hummingbird', C.motion(C.reactions.hummingbird.ko, ms), 'down');
+      const feet = [86,324].map(x => C.point(box,[x/352,323/352],pose).y);
+      assert.ok(Math.abs(Math.max(...feet) - (400 + 310 - 352*C.sole)) < .01);
+    }
+  }
+});

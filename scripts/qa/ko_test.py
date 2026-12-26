@@ -22,6 +22,35 @@ WATCH = """
   BeastBrawl.Game.state.fighters[loser].hp = 1;
   window.koFrames = [];
   window.landed = false;
+  window.bottoms = [];
+  // Measure the actual down silhouette independently of choreography anchors.
+  // Keep only the bottom opaque pixel in each column of the decoded image.
+  let edge;
+  function sampleFloor(actor) {
+    if (!edge) {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 352;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(actor,0,0);
+      const rgba = ctx.getImageData(0,0,352,352).data;
+      edge = [];
+      for (let x=0; x<352; x++) {
+        for (let y=351; y>=0; y--) {
+          if (rgba[(352*y+x)*4+3] <= 80) continue;
+          edge.push([x+.5,y+1]);
+          break;
+        }
+      }
+    }
+    const style = getComputedStyle(actor);
+    const matrix = new DOMMatrix(style.transform);
+    const [ox,oy] = style.transformOrigin.split(' ').map(parseFloat);
+    const scale = 352/parseFloat(style.width);
+    // The image is positioned by its sole. CSS includes the negative
+    // origin translation, so add that origin back before projecting.
+    bottoms.push(Math.max(...edge.map(([x,y]) =>
+      (matrix.f+oy)*scale + matrix.b*(x-ox*scale) + matrix.d*(y-oy*scale) + oy*scale)));
+  }
   function shown(node, pose) {
     const actor = node.querySelector('.pilot-fighter');
     const key = id + (node === fighters[0] ? '-a-' : '-b-') + pose;
@@ -41,8 +70,10 @@ WATCH = """
       if (koFrames.at(-1)?.pose !== pose || !koFrames.length)
         koFrames.push({pose, now, decoded:false});
       if (shown(fallen, pose === 'ko' ? 'down' : pose) &&
-          winner.classList.contains('pose-victory') && shown(winner, 'victory'))
+          winner.classList.contains('pose-victory') && shown(winner, 'victory')) {
         koFrames.at(-1).decoded = true;
+        if (pose === 'ko') sampleFloor(fallen.querySelector('.pilot-fighter'));
+      }
     }
     requestAnimationFrame(sample);
   }
@@ -90,6 +121,13 @@ def knockout(c, url, index, fighter, loser, speed=1, missing=None, reduced=False
         expected = ['hit', 'stagger'] + ([] if missing else ['fall1', 'fall2']) + expected
     assert [f.get('pose') for f in frames] == expected, (label, frames)
     assert c.eval('landed') == (not reduced), (label, frames)
+    # Floor depth varies with the character's stance in the arena perspective.
+    floor = dict(bear=307, elephant=311, panda=311, hummingbird=310, orca=304, jelly=314)[fighter]
+    bottoms = c.eval('bottoms')
+    assert bottoms and abs(bottoms[-1]-floor) <= 2, (label, bottoms)
+    assert max(bottoms) <= floor+2 and min(bottoms) >= floor-17, (label, bottoms)
+    if reduced:
+        assert max(bottoms)-min(bottoms) < .1, (label, bottoms)
     assert all(a['now'] < b['now'] for a, b in zip(frames, frames[1:])), (label, frames)
     assert all(f['decoded'] for f in frames[:-1]), (label, frames)
     assert c.eval("q('#resultTitle').className") == f'p{2-loser}-win', label

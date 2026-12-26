@@ -855,7 +855,8 @@
       b.className = `cmd t-${s.type}${Engine.isSuperSkill(s) ? ' super' : ''}`;
       b.disabled = battle.busy || short;
       b.dataset.key = String(i + 1);
-      b.innerHTML = `<span class="key" aria-hidden="true">${i + 1}</span>${s.cost ? `<span class="cost">${s.cost} MP</span>` : ''}<span class="tag t-${s.type}">${TYPE_LABEL[s.type] || ''}</span><b>${s.name}</b><small>${s.desc}</small>${meta ? `<em class="meta">${meta}</em>` : ''}${short ? '<em class="short">MP 不足</em>' : ''}`;
+      const description = s.type === 'guard' ? s.desc.replace('本回合', '<span class="guard-duration">本回合</span>') : s.desc;
+      b.innerHTML = `<span class="key" aria-hidden="true">${i + 1}</span>${s.cost ? `<span class="cost">${s.cost} MP</span>` : ''}<span class="tag t-${s.type}">${TYPE_LABEL[s.type] || ''}</span><b>${s.name}</b><small>${description}</small>${meta ? `<em class="meta">${meta}</em>` : ''}${short ? '<em class="short">MP 不足</em>' : ''}`;
       b.setAttribute('aria-label', `${i + 1}. ${s.name}${s.cost ? `，消耗 ${s.cost} MP` : ''}。${s.desc}${short ? '（MP 不足）' : ''}`);
       b.onclick = () => chooseAction(side, s);
       box.appendChild(b);
@@ -980,20 +981,30 @@
     battle.koShown = true;
     battle.busy = true;
     const loser = 1 - winner;
-    setPose(loser, reducedMotion() ? 'ko' : 'hit');
     const fallen = dom.fighters[loser];
     const reaction = Choreography.reactions[fallen.dataset.char];
     const extended = battle.art?.hasFall(loser);
+    const actor = fallen.querySelector('.pilot-fighter');
     const landing = reaction.fall[2];
     fallen.dataset.track = 'ko';
-    // Finish the fall and the result on the same clock across tempo changes.
+    function drawFall(ms, reduced) {
+      setPose(loser, Choreography.koPose(reaction, ms, extended, reduced));
+      let body = Choreography.motion(reaction.ko, ms, 0, reduced);
+      // Check the loaded texture, since a missing motion pack uses older art.
+      const texture = actor?.dataset.pose?.split('-').at(-1);
+      if (texture === 'down' || texture === 'fall2') {
+        body = Choreography.grounded(fallen.dataset.char, body, texture);
+      }
+      Sequence.transform(fallen, loser, body);
+      Sequence.landing(fallen, loser, body, ms-landing, reduced);
+    }
+    // Set the pose and its offset together before the first paint, including
+    // the direct transition to down when reduced motion is enabled.
+    drawFall(0, reducedMotion());
     let celebrated = false;
     void battle.timeline(1220, ms => {
       const reduced = reducedMotion();
-      setPose(loser, Choreography.koPose(reaction, ms, extended, reduced));
-      const body = Choreography.motion(reaction.ko, ms, 0, reduced);
-      Sequence.transform(fallen, loser, body);
-      Sequence.landing(fallen, loser, body, ms-landing, reduced);
+      drawFall(ms, reduced);
       if (ms >= 900 && !celebrated) {
         celebrated = true;
         if (!reduced && ms < 1220) particles.confetti(winner);

@@ -155,14 +155,23 @@ def main():
 
         # Browser zoom at 125% is represented by the reduced 640x288 CSS
         # viewport used by desktop browsers after zooming.
-        c.viewport(640, 288, mobile=False, dpr=1)
-        if start(c, url):
+        c.call('Emulation.setTouchEmulationEnabled', enabled=True, maxTouchPoints=1)
+        c.viewport(640, 288, mobile=True, dpr=1)
+        if start(c, url, art='3d'):
             m = safe_command_report(c)
-            check(m['scrollY'] == 0 and all(n.get('hittable') for n in m['nodes'][3:]),
+            check(m['scrollY'] == 0 and all(n.get('hittable') and n['size'] for n in m['nodes'][3:]),
                   '640x288 CSS viewport (125% zoom): commands remain hittable at scroll origin')
             check(all(n['inside'] for n in m['nodes']),
                   '640x288 CSS viewport (125% zoom): play controls stay inside the safe area')
+            check(c.eval("""[['guard','-45%'],['focus','14 MP']].every(([kind,effect]) => {
+              const button=q('.cmd.t-'+kind), text=button.querySelector('small');
+              const label=text.getBoundingClientRect(), box=button.getBoundingClientRect();
+              return visible(text) && text.innerText.includes(effect) && label.width>0 &&
+                label.left>=box.left && label.right<=box.right && label.bottom<=box.bottom &&
+                label.top>=button.querySelector('b').getBoundingClientRect().bottom;
+            })"""), '640x288 3D: guard reduction and MP recovery fit inside touch targets')
             if args.shots:
+                c.wait_for("!q('.stage-banner')", 2)
                 c.screenshot(os.path.join(args.shots, 'battle-640x288-zoom125.png'))
         else:
             check(False, '640x288 CSS viewport (125% zoom): battle reaches COMMAND')
