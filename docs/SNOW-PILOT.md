@@ -10,4 +10,10 @@ HTTP(S) 下預設採用六名角色的 3D 預渲染造型與招式。選角畫�
 - v10.4.0 四座舞臺均採 1920×1128 離線 Blender 底圖，三條對應運鏡均為 960×564。v10.7.0 起換成新版美術，影片分為 1920×1128 與 1280×752 兩級，見[擂台美術](ARENA-ART-REFRESH.md)。沒有 WebGL，也不會在手機端即時繪製高模三角面。選角用縮圖包；戰鬥只取參戰角色的圖包和相關特效，背景或必要圖像載入失敗時使用舊版。
 - 雪山含使用者提供的 3DGarden 冰拱、松樹、火炬和冰刺（ice-arch-02、snow-pine-01、torch-01、ice-spike-07），依 [3DGarden Licence](https://www.3dgarden.app/licence) 使用。網站不分發這四個來源 GLB，只有離線出圖。
 
-本機在根目錄執行 `python3 -m http.server 8000`，開啟 `http://127.0.0.1:8000/`。直接用 `file://` 開會使用舊版，以免瀏覽器拒絕讀取圖包。開發者可用 `scripts/pack-rendered-art.py` 從原始渲染的 WebP 重新打包；公開檔內沒有模型母版。
+本機在根目錄執行 `python3 -m http.server 8000`，開啟 `http://127.0.0.1:8000/`。直接用 `file://` 開會使用舊版，以免瀏覽器拒絕讀取圖包。開發者可用 `scripts/pack-rendered-art.py` 從原始渲染的 WebP 重新打包。
+
+### 離線重建角色動作
+
+[雪山原始母檔](arena-cinematics/snow-arena/original/README.md) 包含兩套角色棚。遊戲只讀取輸出的 WebP 圖包。每位角色的 `motion-{id}.json` 包含兩種配色的蓄力、收招、失去平衡、戰敗與勝利姿勢。糰糰另有反手掌，合計 62 張透明圖。動作圖尚未就緒時，同一個姿勢會回退到基本角色包。
+
+在獨立的 Python 3.11 環境安裝 `bpy==4.5.3`、`numpy==1.26.4` 與 `Pillow==13.0.0`，從專案根目錄執行 `python scripts/render-motion.py .qa/motion`。腳本以 Cycles 輸出 352×352 RGBA 圖片，檢查透明邊界後編成六個 JSON。檢視兩種配色、武器握點、腳底高度及輪廓後，只把 `motion-*.json` 放入 `assets/pilot/packs/`。不同平台的渲染結果可能有輕微像素差異。

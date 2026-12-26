@@ -8,8 +8,9 @@
   const Arenas = root.BeastBrawl.Arenas;
   const Intros = root.BeastBrawl.Intros;
   const IDS = new Set(Art.fighterIds);
-  const POSE_FILE = { idle: 'idle', ready: 'idle', charge: 'cast', release: 'cast',
-    strike: 'cast', recover: 'idle', hit: 'hit', guard: 'defend', ko: 'ko', victory: 'idle' };
+  const POSE_FILE = { idle: 'idle', ready: 'idle', charge: 'cast', release: 'cast', palm: 'cast',
+    strike: 'cast', recover: 'idle', hit: 'hit', guard: 'defend', stagger: 'hit', ko: 'ko', victory: 'idle' };
+  const MOTION_FILE = { charge: 'charge', recover: 'follow', palm: 'palm', stagger: 'stagger', ko: 'down', victory: 'victory' };
   const BARRIERS = ['shield', 'fortress', 'guard'];
   const PIVOTS = { shield: [52.42,97.75], fortress: [50,88.38], guard: [50.20,84.51] };
   function pivot(el, key) {
@@ -66,6 +67,7 @@
     const shields = ['shield', 'shield'];
     const active = [null, null];
     const pose = ['idle', 'idle'];
+    const displayedBarrier = [null, null];
     const layers = fighterNodes.map((element) => {
       const back = img('pilot-overlay pilot-overlay-back');
       const front = img('pilot-overlay pilot-overlay-front');
@@ -74,15 +76,16 @@
       return { back, front, actor };
     });
     const background = img('pilot-stage-image');
-    const projectile = img('pilot-projectile');
+    // Slots are reused across actions and allocated only for an observed beat.
+    const projectiles = [];
     const preparation = document.createElement('div');
     preparation.className = 'pilot-preparation';
     preparation.setAttribute('role', 'status');
     preparation.textContent = '準備擂台與角色…';
-    background.hidden = projectile.hidden = true;
+    background.hidden = true;
     stage.dataset.pilot = 'loading';
     stage.prepend(background);
-    stage.append(projectile, preparation);
+    stage.append(preparation);
     let ready = false;
 
     function makeDisplayable(node, url) {
@@ -137,14 +140,28 @@
       pose[side] = name;
       if (!ready) return;
       const f = fighters[side];
-      const key = fighterPath(f, POSE_FILE[name] || 'idle');
-      const url = texture(has(key) ? key : fighterPath(f, 'idle'));
-      if (layers[side].actor.getAttribute('src') !== url) layers[side].actor.src = url;
+      const motion = MOTION_FILE[name];
+      const preferred = motion && fighterPath(f, motion);
+      const fallback = fighterPath(f, POSE_FILE[name] || 'idle');
+      const key = preferred && has(preferred) ? preferred : has(fallback) ? fallback : fighterPath(f, 'idle');
+      const actor = layers[side].actor;
+      if (actor.dataset.pose !== key) {
+        actor.dataset.pose = key;
+        actor.src = texture(key);
+      }
+    }
+    function warmPose(f, side, name) {
+      void prime(fighterPath(f,name)).then(ok => {
+        if (ok && !signal.aborted) setPose(side, pose[side]);
+      });
     }
     function updateBarrier(side, fighter, ended = false) {
       const element = fighterNodes[side];
       const kind = !ended && fighter.shield > 0 ? shields[side] :
         !ended && fighter.guard ? 'guard' : null;
+      // Capture the displayed state. An asynchronous decode must never read
+      // a future, already resolved shield amount from the engine.
+      displayedBarrier[side] = kind ? { shield: fighter.shield, guard: fighter.guard } : null;
       const { back, front } = layers[side];
       const visible = !!kind && has('fx/' + kind + '-front') && has('fx/' + kind + '-back');
       element.classList.toggle('pilot-has-barrier', visible);
@@ -157,38 +174,39 @@
       front.hidden = back.hidden = !visible;
       active[side] = visible ? kind : null;
     }
-    function skillLayer(side, skill, t, hit, from, to) {
-      if (!ready) return false;
+    function deploy(side, skill) {
       const barrier = skillBarrier(skill);
-      if (barrier) {
-        if (t >= 0.48 && has('fx/' + barrier + '-front') && has('fx/' + barrier + '-back')) {
-          if (barrier !== 'guard') shields[side] = barrier;
-          updateBarrier(side, fighters[side]); // engine has already resolved this action
-          return true;
-        }
+      if (barrier && barrier !== 'guard') shields[side] = barrier;
+    }
+    function drawShot(slot, fx, sample) {
+      let node = projectiles[slot];
+      if (!sample || !has('fx/' + fx)) {
+        if (node) node.hidden = true;
         return false;
       }
-      if (!Art.definition[skill.fx] || !has('fx/' + skill.fx)) return false;
-      const sample = Art.frame(skill.fx, t, hit, side, from, to);
-      if (!sample) { projectile.hidden = true; return true; }
-      const [x,y,scale,px,py,dir,opacity] = sample;
-      if (projectile.dataset.pilotFx !== skill.fx) {
-        projectile.src = texture('fx/' + skill.fx);
-        projectile.dataset.pilotFx = skill.fx;
-        projectile.style.setProperty('--pilot-pivot-x', px + '%');
-        projectile.style.setProperty('--pilot-pivot-y', py + '%');
-        projectile.style.setProperty('--pilot-scale', String(scale));
+      if (!node) {
+        node = projectiles[slot] = img('pilot-projectile');
+        node.dataset.beat = String(slot+1);
+        stage.append(node);
       }
-      projectile.style.left = x / 10 + '%';
-      projectile.style.top = y / 5.2 + '%';
-      projectile.style.opacity = String(opacity);
-      projectile.style.setProperty('--pilot-dir', String(dir));
-      projectile.hidden = false;
+      const [x,y,scale,px,py,dir,opacity,angle] = sample;
+      if (node.dataset.pilotFx !== fx) {
+        node.src = texture('fx/' + fx);
+        node.dataset.pilotFx = fx;
+        node.style.setProperty('--pilot-pivot-x', px + '%');
+        node.style.setProperty('--pilot-pivot-y', py + '%');
+      }
+      node.style.left = x / 10 + '%';
+      node.style.top = y / 5.2 + '%';
+      node.style.opacity = String(opacity);
+      node.style.setProperty('--pilot-dir', String(dir));
+      node.style.setProperty('--pilot-scale', String(scale));
+      node.style.setProperty('--shot-angle', angle + 'deg');
+      node.hidden = false;
       return true;
     }
     function clearSkill() {
-      projectile.hidden = true;
-      delete projectile.dataset.pilotFx;
+      projectiles.forEach(node => { node.hidden = true; });
     }
     function sound(skill, phase, opts, outcome) {
       if (!ready) return false;
@@ -330,8 +348,7 @@
 
       // The cast packs are already present. Decode poses while the movie can
       // play, but let the movie use the network before optional FX/audio.
-      const poseWarm = fighters.flatMap(f => ['cast', 'hit', 'defend', 'ko'].map(p => fighterPath(f,p)));
-      poseWarm.forEach(k => void prime(k));
+      fighters.forEach((f,side) => ['cast','hit','defend','ko'].forEach(p => warmPose(f,side,p)));
       ready = true;
       background.hidden = false;
       fighterNodes.forEach((el, side) => {
@@ -344,13 +361,25 @@
       stage.dataset.arena = arena.id;
       root.document.documentElement.dataset.art = '3d';
 
+      // Optional packs: decode only these fighters' chosen palettes. A bad frame
+      // falls back independently to the original cast or idle, never blocks play.
+      fighters.forEach((f,side) => {
+        const variants = ['charge','follow','stagger','down','victory'];
+        if (f.character.id === 'panda') variants.push('palm');
+        variants.forEach(name => warmPose(f,side,name));
+      });
+
       // Shield overlays are useful even for bear mirrors (guard), but do not
       // download the unused jelly-specific shields or sound bundle.
       const jelly = fighters.some(f => f.character.id === 'jelly');
       const bear = fighters.some(f => f.character.id === 'bear');
       const barrierWarm = (jelly ? BARRIERS : ['guard']).flatMap(k => ['back', 'front'].map(v => 'fx/' + k + '-' + v));
       const audioKinds = ['guard', ...(bear ? ['cast','hit','partial','block'] : []), ...(jelly ? ['shield','fortress'] : [])];
-      [...barrierWarm, ...Art.keysFor(fighters).map(k => 'fx/' + k)].forEach(k => void prime(k));
+      barrierWarm.forEach(k => void prime(k).then(ok => {
+        if (!ok || signal.aborted) return;
+        displayedBarrier.forEach((shown, side) => { if (shown) updateBarrier(side,shown); });
+      }));
+      Art.keysFor(fighters).forEach(k => void prime('fx/' + k));
       audioKinds.forEach(k => options.audio.preloadSample(prefix + 'sfx/' + FILES[k][0] + '.mp3'));
       return true;
     }
@@ -359,7 +388,7 @@
       lifetime.abort();
       dropIntro();
       ready = false;
-      background.remove(); projectile.remove(); preparation.remove();
+      background.remove(); projectiles.forEach(node => node.remove()); preparation.remove();
       layers.forEach(part => Object.values(part).forEach(node => node.remove()));
       fighterNodes.forEach(el => { el.classList.remove('pilot-model','pilot-has-barrier'); delete el.dataset.pilotBarrier; });
       delete stage.dataset.pilot;
@@ -370,7 +399,7 @@
       images.clear();
     }
 
-    return { prepare, dispose, setPose, updateBarrier, skillLayer, clearSkill, sound };
+    return { prepare, dispose, setPose, updateBarrier, deploy, drawShot, clearSkill, sound };
   }
   (root.BeastBrawl = root.BeastBrawl || {}).PilotArt = Object.freeze({ enabled, activate, skillBarrier, mediaTier });
 })(window);
