@@ -98,9 +98,12 @@
     if (time >= end && (hit || ground)) return null;
     const startX = drop ? to.x-dir*(135-offset*3) : from.x;
     const startY = drop ? 16 : ground ? from.ground : from.y;
-    const targetY = ground ? to.ground : to.y + offset - (hit ? 0 : 97);
+    // On short stages the meteor is nearly as wide as a fighter's head.
+    // Clear the silhouette before MISS, then let the rock drift offstage.
+    const clearance = drop ? 140 : 97;
+    const targetY = ground ? to.ground : to.y + offset - (hit ? 0 : clearance);
     // Misses fly above and past the target. No terminal burst or stopped frame.
-    const missX = hit ? 0 : dir*(36*flight + 155*tail);
+    const missX = hit ? 0 : dir*(drop ? 128*flight + 76*tail : 36*flight + 155*tail);
     const u = drop ? flight*flight : flight;
     const x = startX + (to.x-startX)*u + missX;
     const bolt = key === 'electric' ? Math.sin(u*6*Math.PI)*Math.sin(u*Math.PI)*17 : 0;

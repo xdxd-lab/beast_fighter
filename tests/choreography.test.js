@@ -135,7 +135,11 @@ test('missed meteor fragments fade separately before the final pass', () => {
     assert.ok(later[6] < first[6]);
     assert.equal(sample(beat,plan.contact),null);
   }
-  assert.ok(sample(plan.beats.at(-1),plan.contact)[0] > to.x);
+  // At 640×288 the 462×162 stage needs ~55px of horizontal clearance
+  // for the rock and the target's head, even before the fade begins.
+  const main = sample(plan.beats.at(-1),plan.contact);
+  assert.ok((main[0]-to.x)*462/1000 >= 55);
+  assert.ok((to.y-main[1])*162/520 >= 40);
 });
 
 test('motion packs contain both palettes of transparent 352px WebPs', () => {
