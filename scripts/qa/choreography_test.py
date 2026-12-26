@@ -81,6 +81,9 @@ def scenario(c, url, seed, expected, hp, shield=0, panda=False, classic=False, r
         assert str(shield) not in contact['status'] and any('32' in t for t in contact['text']), contact
     if expected == 'miss':
         assert 'MISS' in contact['text'], contact
+        # A missed palm ends in the gap. Only the main fireball flies past.
+        if not reduced:
+            assert contact['slots'] == ([] if panda else [3]), contact
     if hp < 128:
         assert any(t.startswith(f'-{128-hp}') for t in contact['text']), contact
     seen = {slot for s in before for slot in s['slots']}
@@ -104,6 +107,9 @@ def main():
         scenario(c, url, 4, 'block', 128, shield=32, speed=4, reduced=True)
         scenario(c, url, 7, 'miss', 128)
         scenario(c, url, 1, 'impact', 90, panda=True)
+        c.viewport(640, 288)
+        scenario(c, url, 73, 'miss', 128, panda=True, speed=1)
+        scenario(c, url, 73, 'miss', 128, panda=True, classic=True, speed=1)
         c.viewport(390, 844, mobile=True)
         scenario(c, url, 1, 'impact', 91, classic=True)
         scenario(c, url, 1, 'impact', 91, reduced=True)

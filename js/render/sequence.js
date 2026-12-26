@@ -224,12 +224,13 @@
     layer.dataset.phase = 'windup';
     layer.hidden = false;
 
-    let box, goal, muzzle, reach, origin;
+    let box, opponent, goal, muzzle, reach, origin;
     function layout() {
       box = measure(stage, actor, side);
-      goal = C.aim(measure(stage, target, 1-side), defended, palms);
+      opponent = measure(stage, target, 1-side);
+      goal = C.aim(opponent, defended, palms);
       muzzle = C.emitter(box, fx);
-      reach = C.gap(box, goal, muzzle);
+      reach = C.gap(box, goal, muzzle, hit);
       origin = C.aim(box, false);
       shots.forEach((shot,i) => {
         const pose = C.motion(plan.keys, shot.beat.start, reach);
@@ -247,7 +248,7 @@
       const { beat, vector, spark, from, core } = shot;
       const main = slot === shots.length-1;
       const point = reduced && !main ? null :
-        Art.frame(fx, ms, hit, side, from, goal, beat, plan.duration);
+        Art.frame(fx, ms, hit, side, from, goal, beat, plan.duration, reduced ? null : opponent);
       if (point && reduced) {
         // Give a static skill cue instead of sweeping across the viewport.
         point[0] = support ? origin.x : (origin.x + goal.x)/2;
@@ -271,8 +272,9 @@
           core.setAttribute('opacity', Math.min(.96, opacity*1.23));
         } else if (fire) {
           const t = clamp((ms-beat.start)/(beat.end-beat.start));
-          const dy = goal.y + beat.offset - (hit ? 0 : 97) - from.y - Math.PI*beat.rise*Math.cos(Math.PI*t);
-          const dx = Math.max(1,Math.abs(goal.x-from.x));
+          const dy = hit ? goal.y + beat.offset - from.y - Math.PI*beat.rise*Math.cos(Math.PI*t)
+            : Art.missSlope(from, opponent, beat, t);
+          const dx = Math.max(1,Math.abs(goal.x-from.x) + (hit ? 0 : 36));
           const slope = reduced ? 0 : Math.atan2(dy*box.w,dx*box.h)*180/Math.PI;
           const pulse = reduced ? 0 : .045*Math.sin((ms-beat.start)*.043);
           const r = scale*(1+pulse)/250;
@@ -298,6 +300,7 @@
     let lastBeat = 0;
     function draw(ms, reduced, high) {
       const pose = C.motion(plan.keys, ms, reach, reduced);
+      if (fx === 'hammerquake' && pose[1] < 0) pose[1] *= C.diveLift(box);
       transform(actor, side, pose);
       const age = ms-plan.contact;
       const launches = plan.beats.filter(b => b.start <= ms).length;

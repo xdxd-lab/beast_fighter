@@ -230,11 +230,20 @@
     if (box.classic) return [.72,.55];
     return anchors[box.id].cast;
   }
-  function gap(box, target, uv) {
-    return Math.max(0, (target.x-box.x)*box.dir / box.w - (uv[0]-.5) - .05) * 100;
+  function gap(box, target, uv, hit = true) {
+    // Leave room for the outstretched hammer or bamboo on a whiff.
+    // Only keys with a melee advance consume this distance.
+    const margin = hit ? .05 : .52;
+    return Math.max(0, (target.x-box.x)*box.dir / box.w - (uv[0]-.5) - margin) * 100;
   }
 
-  const api = Object.freeze({ moves, reactions, action, phase, koPose, grounded, motion, point, aim, emitter, gap, sole });
+  // Reserve space above the pivot for the raised hammer and move label.
+  // Scale the whole ascent so the bird keeps moving through the apex.
+  function diveLift(box) {
+    return Math.max(0, Math.min(1, (box.ground / box.h - .89) / .36));
+  }
+
+  const api = Object.freeze({ diveLift, moves, reactions, action, phase, koPose, grounded, motion, point, aim, emitter, gap, sole });
   if (typeof module === 'object' && module.exports) module.exports = api;
   else (root.BeastBrawl = root.BeastBrawl || {}).Choreography = api;
 })(globalThis);

@@ -185,6 +185,60 @@ test('seven palms stop at the near shoulder or shield without crowding the face'
   }
 });
 
+test('missed lunges stop short, and the dive fits the available headroom', () => {
+  const short = { ground:437, h:411 };
+  const lift = C.diveLift(short);
+  assert.ok(lift > 0 && lift < 1);
+  assert.ok(short.ground - short.h*(.36*lift + .89) >= -1e-8);
+  assert.equal(C.diveLift({ ground:437, h:256 }),1);
+  for (const [id,skill] of lineup) {
+    const plan = C.action(id,skill.id);
+    if (!plan.keys.some(key => key[6])) continue;
+    for (const dir of [1,-1]) {
+      const actor = { ...short, id, w:280, dir, x:500-dir*260 };
+      const defender = { ...actor, id:'jelly', dir:-dir, x:500+dir*260 };
+      const goal = C.aim(defender,false,skill.id==='s2' && id==='panda');
+      const tip = C.emitter(actor,skill.fx);
+      const hit = C.gap(actor,goal,tip), miss = C.gap(actor,goal,tip,false);
+      assert.ok(miss < hit && miss >= 0);
+      for (let ms=0; ms<plan.duration; ms+=8) {
+        const body = C.motion(plan.keys,ms,miss);
+        const front = C.point(actor,tip,body);
+        assert.ok((defender.x-front.x)*dir > .32*defender.w, id + '.' + skill.id);
+      }
+    }
+  }
+});
+
+test('missed palms dissolve locally and ranged volleys clear the head on both sides', () => {
+  for (const [id,skill] of lineup) {
+    const kind = Art.definition[skill.fx]?.[1];
+    if (kind !== 'palm' && kind !== 'travel') continue;
+    const plan = C.action(id,skill.id);
+    for (const dir of [1,-1]) {
+      const box = { id:'jelly', x:500+dir*260, w:280, h:411, ground:437, dir:-dir };
+      const goal = C.aim(box,false,kind==='palm');
+      const from = { x:500-dir*160, y:320 };
+      for (const beat of plan.beats) {
+        const sample = (ms,hit=false) => Art.frame(skill.fx,ms,hit,dir===1 ? 0 : 1,
+          from,goal,beat,plan.duration,box);
+        const before = sample(beat.end-1);
+        assert.equal(sample(beat.end,true),null);
+        assert.ok(Math.abs(sample(beat.end-.001,true)[0]-goal.x)<.01);
+        if (kind==='palm') {
+          assert.ok((box.x-before[0])*dir > box.w*.48);
+          assert.ok(before[6] < .02);
+          assert.equal(sample(beat.end),null);
+        } else {
+          assert.ok(before[1] < box.ground - .8*box.h);
+          assert.ok((sample(beat.end)[0]-goal.x)*dir > 0);
+          if (beat.size < 1) assert.equal(sample(plan.contact),null);
+        }
+      }
+    }
+  }
+});
+
 test('six falls land on compression and keep pose order at all tempos', () => {
   const landings = new Set();
   for (const { id } of CHARACTERS) {
