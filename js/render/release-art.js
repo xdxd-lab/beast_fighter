@@ -77,7 +77,12 @@
     const dir = side === 0 ? 1 : -1;
     const { start, end, rise, size, offset } = beat;
     const flight = unit((time-start)/(end-start));
-    const tail = unit((time-end)/(duration-end));
+    const drop = kind === 'drop';
+    // Missed fragments clear within two launch intervals instead of stacking
+    // all five translucent rocks over the final meteor during recovery.
+    const fade = drop && size < 1 ? Math.min(130, duration-end) : duration-end;
+    if (time-end >= fade) return null;
+    const tail = unit((time-end)/fade);
     const result = (x,y,alpha,zoom = 1,angle = 0) =>
       [x, y, scale*size*zoom, px, py, natural ? dir*natural : 1, alpha, dir*angle];
 
@@ -91,8 +96,7 @@
     }
     const ground = kind === 'ground';
     if (time >= end && (hit || ground)) return null;
-    const drop = kind === 'drop';
-    const startX = drop ? to.x-dir*135+offset*3 : from.x;
+    const startX = drop ? to.x-dir*(135-offset*3) : from.x;
     const startY = drop ? 16 : ground ? from.ground : from.y;
     const targetY = ground ? to.ground : to.y + offset - (hit ? 0 : 97);
     // Misses fly above and past the target. No terminal burst or stopped frame.
@@ -100,7 +104,7 @@
     const u = drop ? flight*flight : flight;
     const x = startX + (to.x-startX)*u + missX;
     const bolt = key === 'electric' ? Math.sin(u*6*Math.PI)*Math.sin(u*Math.PI)*17 : 0;
-    const y = startY + (targetY-startY)*u - rise*Math.sin(Math.PI*u) + bolt - tail*46;
+    const y = startY + (targetY-startY)*u - rise*Math.sin(Math.PI*u) + bolt + tail*(drop ? 32 : -46);
     const angle = key === 'leaf' ? 300*flight : kind === 'palm' ? offset*.65 : 0;
     return result(x,y, (size < 1 ? .73 : .95)*(1-tail), .76+.24*Math.min(1,flight*3), angle);
   }

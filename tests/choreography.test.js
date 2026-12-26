@@ -101,6 +101,43 @@ test('all flights converge on their authored contact and disappear on a hit', ()
   }
 });
 
+test('every volley mirrors its flight and miss path, including each meteor lane', () => {
+  const from = { x:332, y:313, ground:439 }, to = { x:718, y:287, ground:444 };
+  const mirror = p => ({ ...p, x:1000-p.x });
+  for (const [id,skill] of lineup) {
+    const plan = C.action(id,skill.id);
+    for (const beat of plan.beats) {
+      for (const hit of [true,false]) {
+        for (const ms of [beat.start, (beat.start+beat.end)/2, beat.end-1, beat.end+48]) {
+          const left = Art.frame(skill.fx,ms,hit,0,from,to,beat,plan.duration);
+          const right = Art.frame(skill.fx,ms,hit,1,mirror(from),mirror(to),beat,plan.duration);
+          const label = id + '.' + skill.id + ' at ' + ms;
+          if (!left || !right) {
+            assert.equal(left,right,label);
+            continue;
+          }
+          assert.ok(Math.abs(left[0]+right[0]-1000) < 1e-8,label);
+          assert.equal(left[1],right[1],label);
+          assert.equal(left[6],right[6],label);
+        }
+      }
+    }
+  }
+});
+
+test('missed meteor fragments fade separately before the final pass', () => {
+  const plan = C.action('bear','s2');
+  const from = { x:332, y:313 }, to = { x:718, y:287 };
+  const sample = (beat,ms) => Art.frame('meteor',ms,false,0,from,to,beat,plan.duration);
+  for (const beat of plan.beats.slice(0,-1)) {
+    const first = sample(beat,beat.end), later = sample(beat,beat.end+64);
+    assert.ok(later[0] > first[0] && later[1] >= first[1]);
+    assert.ok(later[6] < first[6]);
+    assert.equal(sample(beat,plan.contact),null);
+  }
+  assert.ok(sample(plan.beats.at(-1),plan.contact)[0] > to.x);
+});
+
 test('motion packs contain both palettes of transparent 352px WebPs', () => {
   for (const { id } of CHARACTERS) {
     const pack = require('../assets/pilot/packs/motion-' + id + '.json');
