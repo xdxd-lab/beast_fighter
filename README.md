@@ -216,6 +216,7 @@ scripts/pack-rendered-art.py  把離線渲染的 WebP 打包成圖包 JSON
 ```bash
 npm test                                  # 單元測試：引擎、角色資料、擂台、開場運鏡、圖包、固定種子對戰結果
 python3 scripts/qa/choreography_test.py   # 多發、命中與護盾同步、落空、減少動態及重設
+python3 scripts/qa/ko_test.py             # 六角雙配色 12 場，核對受擊、踉蹌、倒地與勝利圖及結算順序
 python3 scripts/qa/smoke_test.py          # 端到端冒煙測試
 python3 scripts/qa/pilot_view_test.py     # 3D 美術冷啟動、回退與右側角色朝向
 python3 scripts/qa/arena_picker_test.py   # 場景選擇與每場懶載入
