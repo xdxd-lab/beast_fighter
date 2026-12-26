@@ -21,6 +21,7 @@ WATCH = """
   const winner = fighters[1-loser];
   BeastBrawl.Game.state.fighters[loser].hp = 1;
   window.koFrames = [];
+  window.landed = false;
   function shown(node, pose) {
     const actor = node.querySelector('.pilot-fighter');
     const key = id + (node === fighters[0] ? '-a-' : '-b-') + pose;
@@ -34,7 +35,9 @@ WATCH = """
       return;
     }
     if (fallen.dataset.track === 'ko') {
-      const pose = ['hit','stagger','ko'].find(p => fallen.classList.contains('pose-' + p));
+      const pose = ['hit','stagger','fall1','fall2','ko'].find(p => fallen.classList.contains('pose-' + p));
+      if (Number(fallen.style.getPropertyValue('--landing-alpha')) > 0)
+        window.landed = true;
       if (koFrames.at(-1)?.pose !== pose || !koFrames.length)
         koFrames.push({pose, now, decoded:false});
       if (shown(fallen, pose === 'ko' ? 'down' : pose) &&
@@ -48,10 +51,31 @@ WATCH = """
 """
 
 
-def knockout(c, url, index, fighter, loser):
+# Replace just one entry in the browser's copy before the match loads.
+# Missing and corrupt optional images must both leave the old sequence intact.
+DROP_FRAME = """
+((key, corrupt) => {
+  const original = window.fetch.bind(window);
+  window.fetch = async (...args) => {
+    const response = await original(...args);
+    if (!response.url.includes('/packs/motion-')) return response;
+    const pack = await response.json();
+    if (corrupt) pack[key] = 'AAAA';
+    else delete pack[key];
+    return new Response(JSON.stringify(pack), {headers:{'Content-Type':'application/json'}});
+  };
+})
+"""
+
+
+def knockout(c, url, index, fighter, loser, speed=1, missing=None, reduced=False):
     label = f'{fighter} P{loser+1} KO'
-    visit(c, url + '?art=3d&mode=local&intro=0&seed=1&arena=snow&speed=1&mute=1')
-    c.eval("BeastBrawl.Settings.set('reducedMotion','off')")
+    visit(c, url + f'?art=3d&mode=local&intro=0&seed=1&arena=snow&speed={speed}&mute=1')
+    if missing:
+        key = f"{fighter}-{'ab'[loser]}-{missing}"
+        c.eval(f"{DROP_FRAME}('{key}', {str(missing == 'fall2').lower()})")
+    motion = 'on' if reduced else 'off'
+    c.eval(f"BeastBrawl.Settings.set('reducedMotion','{motion}')")
     for side in (1, 2):
         c.eval(f"""q('#p{side}Roster [data-index="{index}"]').click()""")
     c.eval("q('#startBtn').click()")
@@ -61,19 +85,26 @@ def knockout(c, url, index, fighter, loser):
     fight_turn(c, left, right)
     check(c, "koFrames.at(-1)?.pose==='result'", label + ' reached result', 10)
     frames = c.eval('koFrames')
-    assert [f.get('pose') for f in frames] == ['hit', 'stagger', 'ko', 'result'], (label, frames)
+    expected = ['ko', 'result']
+    if not reduced:
+        expected = ['hit', 'stagger'] + ([] if missing else ['fall1', 'fall2']) + expected
+    assert [f.get('pose') for f in frames] == expected, (label, frames)
+    assert c.eval('landed') == (not reduced), (label, frames)
     assert all(a['now'] < b['now'] for a, b in zip(frames, frames[1:])), (label, frames)
     assert all(f['decoded'] for f in frames[:-1]), (label, frames)
     assert c.eval("q('#resultTitle').className") == f'p{2-loser}-win', label
     assert not c.errors(), c.errors()
-    print('PASS', label, 'hit → stagger → down with victory → result', frames)
+    print('PASS', label, speed, 'x', missing, 'reduced' if reduced else 'full', frames)
 
 
 def main():
     with server() as (url, _, _), Chrome(1280, 900) as c:
         for index, fighter in enumerate(FIGHTERS):
             for loser in (0, 1):
-                knockout(c, url, index, fighter, loser)
+                knockout(c, url, index, fighter, loser, speed=1 if loser == 0 else 1.5)
+        knockout(c, url, 0, 'bear', 0, missing='fall1')
+        knockout(c, url, 1, 'elephant', 1, missing='fall2')
+        knockout(c, url, 2, 'panda', 0, speed=4, reduced=True)
 
 
 if __name__ == '__main__':

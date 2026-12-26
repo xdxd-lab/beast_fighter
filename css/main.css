@@ -3492,6 +3492,18 @@ kbd {
   animation: none !important;
   transform: none !important;
 }
+/* The pressure ring stays on the floor, behind the landing fighter. */
+.fighter[data-track="ko"].pose-ko::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 calc(var(--pilot-ground, 14%) - 6%);
+  height: 12%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse closest-side, transparent 56%, #fff4c64d 77%, #fffbe1dc 86%, transparent 98%);
+  transform: var(--landing-ring, scale(0));
+  opacity: var(--landing-alpha, 0);
+  pointer-events: none;
+}
 .fighter[data-track="ko"].pose-ko > .fighter-figure > svg {
   transform: translateY(6%) rotate(-72deg) !important;
   transform-origin: 50% 64%;

@@ -382,7 +382,7 @@
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     if (mq.addEventListener) mq.addEventListener('change', applyVisualSettings);
   }
-  const POSE_CLASSES = ['pose-idle', 'pose-ready', 'pose-charge', 'pose-release', 'pose-palm', 'pose-strike', 'pose-recover', 'pose-hit', 'pose-guard', 'pose-stagger', 'pose-ko', 'pose-victory'];
+  const POSE_CLASSES = ['pose-idle', 'pose-ready', 'pose-charge', 'pose-release', 'pose-palm', 'pose-strike', 'pose-recover', 'pose-hit', 'pose-guard', 'pose-stagger', 'pose-fall1', 'pose-fall2', 'pose-ko', 'pose-victory'];
   const FRAME_CLASSES = ['frame-1', 'frame-2', 'frame-3', 'frame-4', 'frame-5'];
   const TRANSIENT_FX = '.fx,.stage-banner,.afterimage,.fx-flash,.speed-sweep,.impact-burst,.combo-tag,.cinematic-cutin';
 
@@ -634,7 +634,6 @@
           }
           if (!reduced) {
             const point = sequence.goal;
-            if (absorbed) particles.ring(point.x, point.y, '#bdf3ff', 28, 190, .35, 5);
             if (!blocked) {
               const label = crit ? 'CRIT' : outcome.statuses.includes('stun') ? 'BREAK' : '';
               spawnImpactBurst(1-side, accent, label, point);
@@ -983,15 +982,18 @@
     const loser = 1 - winner;
     setPose(loser, reducedMotion() ? 'ko' : 'hit');
     const fallen = dom.fighters[loser];
-    const fall = Choreography.reactions[fallen.dataset.char].ko;
+    const reaction = Choreography.reactions[fallen.dataset.char];
+    const extended = battle.art?.hasFall(loser);
+    const landing = reaction.fall[2];
     fallen.dataset.track = 'ko';
     // Finish the fall and the result on the same clock across tempo changes.
     let celebrated = false;
     void battle.timeline(1220, ms => {
       const reduced = reducedMotion();
-      const down = fall[fall.length-1][0] * .55;
-      setPose(loser, reduced || ms >= down ? 'ko' : ms >= 80 ? 'stagger' : 'hit');
-      Sequence.transform(fallen, loser, Choreography.motion(fall, ms, 0, reduced));
+      setPose(loser, Choreography.koPose(reaction, ms, extended, reduced));
+      const body = Choreography.motion(reaction.ko, ms, 0, reduced);
+      Sequence.transform(fallen, loser, body);
+      Sequence.landing(fallen, loser, body, ms-landing, reduced);
       if (ms >= 900 && !celebrated) {
         celebrated = true;
         if (!reduced && ms < 1220) particles.confetti(winner);

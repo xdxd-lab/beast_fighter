@@ -296,6 +296,49 @@ def ending(move, idx, kind):
         )
 
 
+def falling(move, idx, kind):
+    """Interpolate the rig at its pivots, with follow-through on loose parts."""
+    # Body progress for the two in-betweens. The hammer drops ahead of the
+    # wings, while the hat, ears, fins and tentacles trail the centre of mass.
+    first = kind == "fall1"
+    t = [(0.32, 0.73), (0.25, 0.65), (0.30, 0.68),
+         (0.22, 0.62), (0.29, 0.66), (0.36, 0.74)][idx][0 if first else 1]
+    joints = {}
+
+    def collect(slot):
+        def record(names, pivot, rotation, shift=(0, 0, 0), scale=(1, 1, 1)):
+            pair = joints.setdefault((names, pivot), [None, None])
+            pair[slot] = (rotation, shift, scale)
+        return record
+
+    ending(collect(0), idx, "stagger")
+    ending(collect(1), idx, "down")
+    # Apply child joints before the whole-body rotation, even for joints
+    # (feet and bell compression) that exist only in the final pose.
+    roots = ("波洛｜", "坦波｜總成", "糰糰｜", "啾槌｜", "歐洛｜總成", "璃璃｜")
+    identity = ((0, 0, 0), (0, 0, 0), (1, 1, 1))
+    for names, pivot in sorted(joints, key=lambda k: k[0] == roots[idx]):
+        # The flame is parented to the staff. Extinguish it on landing only:
+        # scaling it in world space mid-fall would detach it from the tip.
+        if names == "爐心・":
+            continue
+        a, b = joints[names, pivot]
+        u = t
+        if names.startswith(("法帽", "坦波｜右大耳", "坦波｜左大耳", "左翼", "右胸鰭", "觸手｜外")):
+            u -= 0.12
+        elif names.startswith(("巨槌", "腳｜", "爐心法杖")):
+            u += 0.14
+        rotation, shift, scale = [
+            Vector(start).lerp(Vector(end), u)
+            for start, end in zip(a or identity, b or identity)
+        ]
+        if names == roots[idx]:
+            arc = 4 * t * (1 - t)
+            shift.z += arc * (0.035, 0.025, 0.095, 0.08, 0.10, 0.07)[idx]
+            rotation.y -= arc * (7, 5, 0, 0, 0, 4)[idx]
+        move(names, pivot, rotation, shift, scale)
+
+
 def pose(group, idx, kind):
     # Match meshes and their ancestors, with each local joint applied once.
     obs = list(group.all_objects)
@@ -314,7 +357,9 @@ def pose(group, idx, kind):
 
     c = kind == "charge"
     p = kind == "palm"
-    if kind in ("down", "stagger", "victory"):
+    if kind in ("fall1", "fall2"):
+        falling(move, idx, kind)
+    elif kind in ("down", "stagger", "victory"):
         ending(move, idx, kind)
     elif idx == 0:
         move(
@@ -422,7 +467,7 @@ cameras = [
 
 
 def kinds(name):
-    return ("charge", "follow", "stagger", "down", "victory") + (
+    return ("charge", "follow", "stagger", "fall1", "fall2", "down", "victory") + (
         ("palm",) if name == "panda" else ()
     )
 

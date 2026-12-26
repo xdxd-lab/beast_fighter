@@ -21,7 +21,22 @@
     el.style.setProperty('--body-motion',
       `translate(${dir*x}%,${y}%) rotate(${dir*angle}deg) scale(${sx},${sy})`);
   }
+  // A low, ground-locked pressure ring. Its origin follows the body's
+  // horizontal slide but never the vertical bounce or rotation.
+  function landing(el, side, body, age, reduced) {
+    if (reduced || age < 0 || age >= 245) {
+      el.style.removeProperty('--landing-ring');
+      el.style.removeProperty('--landing-alpha');
+      return;
+    }
+    const t = age/245;
+    const x = (side ? -1 : 1)*body[0];
+    el.style.setProperty('--landing-ring', `translateX(${x}%) scale(${.28+.74*t*(2-t)})`);
+    el.style.setProperty('--landing-alpha', String(.78*(1-t)*(1-t)));
+  }
   function reset(el) {
+    el.style.removeProperty('--landing-ring');
+    el.style.removeProperty('--landing-alpha');
     el.style.removeProperty('--body-motion');
     el.style.removeProperty('--ward-scale');
     el.style.removeProperty('--ward-opacity');
@@ -80,6 +95,63 @@
     <path fill="#ffdc49" opacity=".8" d="M-66-6Q-32 4-8-10L0 11Q-34 9-66-6Z"/>
     <path fill="#fffbd3" d="M-24 1L-3-8A9 9 0 1 1-3 8Z"/>`;
 
+  // Draw in units of the fighter's width, so a narrow stage cannot
+  // stretch the arc or move the leading edge away from the hand.
+  function chargeTrail(art, fiery) {
+    const tail = group(art, `<path fill="currentColor" opacity=".52"
+      d="M-70-23Q-48-2-23-11C-5-18 9-12 9 0C9 17-9 15-24 6Q-37-1-55 5L-40-3Q-60-6-70-23Z"/>
+      <path fill="#fffadd" opacity=".86" d="M-43-7Q-24 1-9-5C7-11 10 10-7 7Z"/>
+      <circle cx="-43" cy="10" r="2.5" fill="currentColor"/>
+      <circle cx="-57" cy="-4" r="1.7" fill="#fff"/>`);
+    tail.dataset.ornament = 'charge-tail';
+    if (fiery) tail.style.color = '#ff771c';
+    return (box, tip, ms, progress) => {
+      if (!tip) {
+        if (!tail.style.display) tail.style.display = 'none';
+        return;
+      }
+      const t = clamp((progress-.27)/.73);
+      const size = (.18+.82*t)/310;
+      const tilt = (fiery ? 73 : 26)+10*Math.sin(ms*.035);
+      tail.style.display = t > 0 ? '' : 'none';
+      tail.setAttribute('transform', `translate(${tip.x} ${tip.y}) scale(${box.dir*box.w*size} ${box.h*size}) rotate(${tilt})`);
+      tail.setAttribute('opacity', clamp(t*3));
+    };
+  }
+
+  // Only build these layers once the HUD has revealed contact. A surviving
+  // shield ripples. Exhaustion adds a fissure and fragments, even on an
+  // exact block where the last shield point also prevents all HP damage.
+  function wardImpact(art, broken) {
+    const root = group(art,'');
+    root.dataset.ornament = 'ripple';
+    const rings = [0,1].map(() => group(root,
+      '<ellipse rx="14" ry="33" stroke="#95eeff" stroke-width="2.2" fill="#67d9ff" fill-opacity=".08"/>' +
+      '<path d="M-10-21Q-20 0-10 21" stroke="white" stroke-width="2.5" fill="none"/>'));
+    const cracks = broken && group(root,
+      '<path d="M-9-60L3-41L-4-28L2-14L0 0L-8 15L1 29L-4 42L3 56M0 0L13 7L23 3M-4-28L-17-32L-24-46M-8 15L-22 23L-28 38M1 29L15 38" fill="none" stroke="#efffff" stroke-linejoin="round" stroke-width="2"/>');
+    if (cracks) cracks.dataset.ornament = 'fracture';
+    const shards = broken ? Array.from({length:6}, () => group(root,
+      '<path d="M-4 0L1-10L5 4L-2 7Z" fill="#9aeaff" fill-opacity=".73" stroke="#f0ffff"/><path d="M1-10L-2 7L-4 0Z" fill="white"/>')) : [];
+    return (box, goal, age, reduced) => {
+      root.style.display = reduced || age >= 230 ? 'none' : '';
+      if (root.style.display) return;
+      root.setAttribute('transform', `translate(${goal.x} ${goal.y}) scale(${box.dir*box.w/230} ${box.h/230})`);
+      rings.forEach((ring,i) => {
+        const t = clamp((age-i*42)/175);
+        place(ring, 4*t, 0, .32+1.92*t, 0, age < i*42 ? 0 : 1-t);
+      });
+      if (!broken) return;
+      place(cracks, 0, 0, .38+.75*clamp(age/54), 0, 1-clamp((age-80)/115));
+      shards.forEach((shard,i) => {
+        const t = clamp((age-36-i*4)/170);
+        const angle = (i+.5)*Math.PI/3;
+        place(shard, Math.cos(angle)*(23+39*t)-14*t, Math.sin(angle)*(30+52*t)+28*t*t,
+          .86+.35*t, i*63+130*t, t ? 1-t*t : 0);
+      });
+    };
+  }
+
   // Geometry in sprite percentages stays circular even on a narrow stage.
   function ornaments(art, plan, barrier, hit) {
     const count = plan.crystals || plan.tiers || (plan.waves ? (hit ? plan.waves.length : 0) : barrier ? 1 : 0);
@@ -134,6 +206,8 @@
     const track = barrier ? [] : plan.beats;
     const drawOrnaments = ornaments(art, plan, barrier, hit);
     const cue = group(art, focusRing);
+    const drawTail = !support && chargeTrail(art, actor.dataset.char === 'bear');
+    let drawWard;
     const palms = fx === 'shadow' && skill.id === 's2';
     const fire = fx === 'ember' || fx === 'fireball';
     if (fire) art.insertAdjacentHTML('beforeend', firePaint);
@@ -213,7 +287,7 @@
       const age = ms-beat.end;
       const flash = palms && !defended;
       const lifetime = flash ? 76 : 126;
-      const show = hit && !support && !reduced && age >= 0 && age < lifetime && (!main || defended);
+      const show = hit && !support && !reduced && age >= 0 && age < lifetime && (!main || (defended && !absorbed));
       if (show) {
         const p = age/lifetime;
         spark.style.color = defended ? '#a1efff' : 'inherit';
@@ -234,8 +308,12 @@
       if (!support && !reduced && ms < plan.launch) {
         const tip = C.point(box, C.emitter(box,fx,'charge'), pose);
         const t = ms/plan.launch;
+        drawTail(box, tip, ms, t);
         place(cue, tip.x, tip.y, .45+t*.65, 130*t, Math.sin(t*Math.PI)*.93);
-      } else cue.style.display = 'none';
+      } else {
+        cue.style.display = 'none';
+        if (drawTail) drawTail(box);
+      }
       drawOrnaments?.(box, goal, ms, reduced);
       for (let i=0; i<shots.length; i++) drawShot(shots[i], i, ms, reduced, high);
 
@@ -246,9 +324,12 @@
       }
       if (support || !hit || age < 0) return;
       if (absorbed) {
+        const broken = !target.classList.contains('has-shield');
+        if (!drawWard && !reduced) drawWard = wardImpact(art, broken);
+        drawWard?.(box, goal, age, reduced);
         const p = clamp(age/190);
         target.style.setProperty('--ward-scale', String(reduced ? 1 : 1-.13*Math.sin(Math.PI*p)));
-        if (!target.classList.contains('has-shield')) target.style.setProperty('--ward-opacity', String(1-p));
+        if (broken) target.style.setProperty('--ward-opacity', String(reduced ? 0 : 1-p));
       }
       if (!fullBlock) transform(target, 1-side, C.motion(hitKeys, age, 0, reduced));
     }
@@ -267,5 +348,5 @@
     }
     return { draw, clear, get goal() { return goal; } };
   }
-  root.BeastBrawl.Sequence = Object.freeze({ create, transform, reset });
+  root.BeastBrawl.Sequence = Object.freeze({ create, transform, landing, reset });
 })(window);

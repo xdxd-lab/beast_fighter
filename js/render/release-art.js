@@ -58,7 +58,7 @@
       (/^(shield|fortress)-/.test(key) ? 'jelly' : /^guard-/.test(key) ? 'shared' : null);
     if (!owner) return '';
     const group = type === 'fx' ? 'fx-' + owner :
-      (/-(charge|follow|palm|stagger|down|victory)$/.test(key) ? 'motion-' : 'cast-') + owner;
+      (/-(charge|follow|palm|stagger|fall1|fall2|down|victory)$/.test(key) ? 'motion-' : 'cast-') + owner;
     return safeImage((await load(group))?.[key]);
   }
   function keysFor(fighters) {

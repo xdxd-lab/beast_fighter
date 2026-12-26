@@ -104,7 +104,7 @@ test('all flights converge on their authored contact and disappear on a hit', ()
 test('motion packs contain both palettes of transparent 352px WebPs', () => {
   for (const { id } of CHARACTERS) {
     const pack = require('../assets/pilot/packs/motion-' + id + '.json');
-    const names = ['charge','follow','stagger','down','victory'];
+    const names = ['charge','follow','stagger','fall1','fall2','down','victory'];
     if (id === 'panda') names.push('palm');
     for (const palette of ['a','b']) {
       for (const name of names) {
@@ -142,4 +142,30 @@ test('seven palms stop at the near shoulder or shield without crowding the face'
       assert.ok(Math.abs(x-goal.x)<3 && Math.abs(y-goal.y-beat.offset)<3);
     }
   }
+});
+
+test('six falls land on compression and keep pose order at all tempos', () => {
+  const landings = new Set();
+  for (const { id } of CHARACTERS) {
+    const reaction = C.reactions[id];
+    const [first, second, down] = reaction.fall;
+    landings.add(down);
+    assert.ok(80 < first && first < second && second < down && down < 900);
+    const atContact = C.motion(reaction.ko, down);
+    assert.ok(atContact[3] > 1 && atContact[4] < 1, id);
+    assert.deepEqual(C.motion(reaction.ko, 1220).slice(1), [0,0,1,1,0]);
+    for (const tempo of [1,1.5,2,4]) {
+      for (const extended of [true,false]) {
+        const poses = new Set();
+        for (let frame=0; frame*tempo*1000/60 < 1220; frame++) {
+          const ms = frame*tempo*1000/60;
+          poses.add(C.koPose(reaction, ms, extended, false));
+          assert.equal(C.koPose(reaction, ms, extended, true), 'ko');
+        }
+        assert.deepEqual([...poses], extended ?
+          ['hit','stagger','fall1','fall2','ko'] : ['hit','stagger','ko']);
+      }
+    }
+  }
+  assert.equal(landings.size, 6);
 });
