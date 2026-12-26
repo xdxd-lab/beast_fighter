@@ -23,6 +23,10 @@
 
 [arena-masters-rev02](https://github.com/xdxd-lab/beast_fighter/releases/tag/arena-masters-rev02) 保留 12 支數字命名的可播放 MP4 與 4 張 PNG。今晚以 GitHub Release 資產的大小及 SHA-256 交叉核對，**上述 12 支無損原檔沒有任何一支與那批已發布 MP4 逐位元相同**。請勿把原檔改成數字檔名來覆蓋既有附件；兩組用途不同。現行竹影 `3.png` 為使用者選用、有牌匾文字的 4K 版，SHA-256 `32353a9cf9aeec4026303319d0f80abd437fa60bb0a06b722b95116e7efe9ba1`；不要拿 REV02 無字母圖覆蓋它。
 
+### 未採用的無字竹影母圖（不覆蓋正式圖）
+
+同輪也從原交付處完整取回 `bamboo-theater-stage-3840.png`：14,446,784 bytes、3840×2256、RGB PNG，SHA-256 `93ee9ef574f9e7081794a0ec6bbefd63238a44b0ea6f7175b0a53da5cb18a4b4`，與[REV02 原始驗證清單](../../../arena-cinematics/REV02-VALIDATION.md)一致。它屬 REV02 無字版，不是數字檔 `3.png`，如需一併保管，應以原英文檔名放到獨立無損附件區。其餘三座擂台目前的 4K PNG 已在既有 Release。
+
 ## 復原與獨立備份
 
 1. 從先前交付的 12 支原檔或同帳戶可讀的檔案庫，以表內完整英文檔名逐一找回。若換帳戶，不要把檔案庫紀錄當作可跨帳戶的備份。比對完整位元數，不截斷、不轉碼。
