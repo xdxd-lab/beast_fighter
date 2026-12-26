@@ -25,7 +25,7 @@
 
 ### 未採用的無字竹影母圖（不覆蓋正式圖）
 
-同輪也從原交付處完整取回 `bamboo-theater-stage-3840.png`：14,446,784 bytes、3840×2256、RGB PNG，SHA-256 `93ee9ef574f9e7081794a0ec6bbefd63238a44b0ea6f7175b0a53da5cb18a4b4`，與[REV02 原始驗證清單](../../../arena-cinematics/REV02-VALIDATION.md)一致。它屬 REV02 無字版，不是數字檔 `3.png`，如需一併保管，應以原英文檔名放到獨立無損附件區。其餘三座擂台目前的 4K PNG 已在既有 Release。
+同輪也從原交付處完整取回 `bamboo-theater-stage-3840.png`：14,446,784 bytes、3840×2256、RGB PNG，SHA-256 `93ee9ef574f9e7081794a0ec6bbefd63238a44b0ea6f7175b0a53da5cb18a4b4`，與[REV02 原始驗證清單](../../../arena-cinematics/REV02-VALIDATION.md)一致。它屬 REV02 無字版，不是數字檔 `3.png`，已在 [獨立未採用參考圖目錄](./unadopted-reference/bamboo-theater-rev02/README.md) 實際保管完整 PNG 原位元的七個分片，可逐片核對後無損還原原檔。其餘三座擂台目前的 4K PNG 已在既有 Release。
 
 ## 復原與獨立備份
 
@@ -34,4 +34,4 @@
 3. 有 Release 上傳權限時，建議另建標為 **pre-release** 的無損母帶保管版，例如 `arena-masters-rev02-rgb-lossless`。這是建議的新標籤，**不是已發布的連結**。保留本頁的英文檔名，不加進 Git、不同步到遊戲 main。
 4. 上傳後重新列出全部資產，逐一比對相同檔名、bytes 及 SHA-256；有缺件就保留清單與缺口，不將其標成完整備份。若服務沒有提供 digest，則下載該檔重新計算。
 
-這輪僅為還原驗證和文件交接；沒有上傳母帶附件、替換既有 Release、改動正式遊戲或 .gitignore。
+這輪已備份未採用的無字圖本體、驗證十二支影片與文件交接；**十二支無損影片本體沒有上傳 GitHub Release 或 Git 歷史**，也沒有替換既有 Release、改動正式遊戲或 .gitignore。
