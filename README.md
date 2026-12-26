@@ -47,7 +47,7 @@ Turn-based mind games with arcade-fighter presentation. Runs in a modern browser
 | 介面 | 延遲扣血 HP 條、護盾條、狀態標籤、附快捷鍵與 MP 不足提示的指令卡、能力值條、技能預覽、戰果統計 |
 | 無障礙 | 全程可用鍵盤操作、對話框開啟時背景設為 `inert`、`aria-live` 戰鬥紀錄、遵循「減少動態效果」系統設定、觸控按鈕至少 44 px |
 | 行動裝置 | 觸控漣漪與多點編號回饋；版面在 320–390 px 寬度下經自動化測試 |
-| 工程 | 純邏輯戰鬥引擎與畫面分離、可設種子的亂數、50 項 Node 單元測試（含 720 場固定種子對戰結果鎖定）、5 支無頭 Chrome 端到端測試、GitHub Actions CI |
+| 工程 | 純邏輯戰鬥引擎與畫面分離、可設種子的亂數、66 項 Node 單元測試（含 720 場固定種子對戰結果鎖定）、9 支無頭 Chrome 端到端測試、GitHub Actions CI |
 | 部署 | 無建置步驟、無執行期相依套件；GitHub Pages 直接提供靜態檔，每場只載入參戰角色與當場擂台的素材 |
 
 ## 快速開始
@@ -231,7 +231,7 @@ python3 scripts/qa/render_assets.py       # 重新產生 favicon PNG、分享預
 
 冒煙測試會檢查：角色選擇正常顯示；固定種子的 CPU 觀戰能打到結算畫面；只用鍵盤能打完一場 1P 對戰；結算中重開不會殘留上一場；沒有 console 錯誤；390 px 寬度沒有水平捲軸。
 
-GitHub Actions（`.github/workflows/ci.yml`）在每次 push 到 `main` 與每個 PR 時，執行單元測試與上面前五支瀏覽器測試，並把冒煙測試截圖上傳為 artifact。
+GitHub Actions（`.github/workflows/ci.yml`）在每次 push 到 `main` 與每個 PR 時，執行單元測試與八支 `*_test.py` 瀏覽器測試，並把冒煙測試與短橫屏截圖上傳為 artifact。`regression.py` 另在本機執行。
 
 ## 效能
 
@@ -271,7 +271,13 @@ Paint 與 Raster 時間在 headless 環境下雜訊太大，沒有列入比較�
 
 ## 瀏覽器支援
 
-自動化測試在 Chrome（桌面、320–390 px 直向與 667×375、800×360、844×390 橫向行動版模擬）上執行，未在實體手機上測試。程式只使用 Firefox、Safari、Edge 現行版本也支援的標準 API：Web Audio、Canvas 2D、Web Animations、CSS `aspect-ratio`、WebP，開場影片提供 WebM（VP9）與 MP4（H.264）兩種格式。不支援 Web Audio 的環境仍可正常遊玩，只是沒有聲音。
+自動化測試在 Chrome（桌面、320–390 px 直向與 640×288、667×375、800×360、844×390 橫向行動版模擬）上執行，未在實體手機上測試。程式只使用 Firefox、Safari、Edge 現行版本也支援的標準 API：Web Audio、Canvas 2D、Web Animations、CSS `aspect-ratio`、WebP，開場影片提供 WebM（VP9）與 MP4（H.264）兩種格式。不支援 Web Audio 的環境仍可正常遊玩，只是沒有聲音。
+
+### v10.9.0 待驗項目
+
+- 在 iPhone、iPad 的 Safari 與 Android 手機的 Chrome 實測橫直切換、瀏覽器工具列伸縮、顯示縮放與觸控，確認五個指令都能點選。
+- 在 macOS 與 iOS 的 Safari 檢查 WebP 動作包更新、慢速載入時的姿勢回退，以及開啟「減少動態」後的倒地首幀。
+- 在效能較低的實機測試不同擂台與角色配對，觀察多發招式和近身落空時的流暢度、遮擋與 MISS 提示。Chrome 模擬截圖未涵蓋所有配對和幀率。
 
 ## 部署
 
