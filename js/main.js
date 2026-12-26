@@ -10,7 +10,8 @@
   const BB = window.BeastBrawl;
   const { CHARACTERS, UTILITY_SKILLS } = BB.Roster;
   const Engine = BB.Engine;
-  const { fighterSVG, effectFrameArt } = BB.Sprites;
+  const { fighterSVG } = BB.Sprites;
+  const { Choreography, Sequence } = BB;
   const Audio = BB.Audio;
   const Settings = BB.Settings;
   const PilotArt = BB.PilotArt;
@@ -41,6 +42,7 @@
       this.locked = [null, null];
       this.busy = false;
       this.art = null;
+      this.sequence = null;
       this.koShown = false;
       this.alive = true;
       this.tempo = 1;           // battle speed multiplier; all authored durations are divided by it
@@ -91,6 +93,7 @@
 
     dispose() {
       this.alive = false;
+      this.sequence?.clear();
       this.art?.dispose();
       this.frames.forEach((reject) => reject(ABORTED));
       this.frames.clear();
@@ -379,7 +382,7 @@
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     if (mq.addEventListener) mq.addEventListener('change', applyVisualSettings);
   }
-  const POSE_CLASSES = ['pose-idle', 'pose-ready', 'pose-charge', 'pose-release', 'pose-strike', 'pose-recover', 'pose-hit', 'pose-guard', 'pose-ko', 'pose-victory'];
+  const POSE_CLASSES = ['pose-idle', 'pose-ready', 'pose-charge', 'pose-release', 'pose-palm', 'pose-strike', 'pose-recover', 'pose-hit', 'pose-guard', 'pose-stagger', 'pose-ko', 'pose-victory'];
   const FRAME_CLASSES = ['frame-1', 'frame-2', 'frame-3', 'frame-4', 'frame-5'];
   const TRANSIENT_FX = '.fx,.stage-banner,.afterimage,.fx-flash,.speed-sweep,.impact-burst,.combo-tag,.cinematic-cutin';
 
@@ -390,13 +393,14 @@
   function clearFighterVisualState() {
     dom.fighters.forEach((el, side) => {
       el.classList.remove(...POSE_CLASSES, ...FRAME_CLASSES, 'low-hp', 'guarding', 'has-shield', 'shield-hit');
+      Sequence.reset(el);
       el.removeAttribute('data-char');
       currentPose[side] = '';
       currentFrame[side] = -1;
     });
     $$(TRANSIENT_FX, dom.stage).forEach((el) => el.remove());
     dom.sequence.layer.hidden = true;
-    dom.stage.classList.remove('shake', 'shake-heavy', 'zoom-left', 'zoom-right', 'ko-freeze', 'danger-left', 'danger-right');
+    dom.stage.classList.remove('in-combat', 'shake', 'shake-heavy', 'zoom-left', 'zoom-right', 'ko-freeze', 'danger-left', 'danger-right');
   }
 
   function setPose(side, pose = 'idle') {
@@ -435,7 +439,7 @@
 
   function shakeStage(heavy = false) {
     if (reducedMotion()) return;
-    restartClass(dom.stage, heavy ? 'shake-heavy' : 'shake', heavy ? 340 : 240);
+    restartClass(dom.stage, heavy ? 'shake-heavy' : 'shake', (heavy ? 340 : 240)/battle.tempo);
   }
 
   /** Fighter centre in stage units (1000×520), measured from the live layout. */
@@ -463,8 +467,6 @@
     setTimeout(() => el.remove(), 760);
   }
 
-  const motionTransform = (x, y) => `translate(${x}px,${y}px)`;
-
   const FX_ACCENTS = [
     [['ember', 'fireball', 'meteor'], 'rgba(255,133,62,.48)'],
     [['water', 'bubble'], 'rgba(109,219,255,.44)'],
@@ -486,7 +488,7 @@
     void dom.stage.offsetWidth;
     dom.stage.classList.add(ko ? 'ko-freeze' : side === 0 ? 'zoom-left' : 'zoom-right');
     clearTimeout(cinematicTimer); // an earlier, shorter zoom must not end this one early
-    cinematicTimer = setTimeout(() => dom.stage.classList.remove('zoom-left', 'zoom-right', 'ko-freeze'), duration);
+    cinematicTimer = setTimeout(() => dom.stage.classList.remove('zoom-left', 'zoom-right', 'ko-freeze'), duration/battle.tempo);
   }
 
   function spawnTransient(className, setup, lifetime) {
@@ -494,7 +496,8 @@
     el.className = className;
     setup(el);
     dom.stage.appendChild(el);
-    setTimeout(() => el.remove(), lifetime);
+    const ms = lifetime / battle.tempo;
+    battle.later(() => el.remove(), className.includes('fx-text') ? Math.max(410, ms)*battle.tempo : lifetime);
     return el;
   }
 
@@ -510,10 +513,10 @@
     }, 420);
   }
 
-  function spawnImpactBurst(side, color = 'rgba(255,255,255,.45)', label = '') {
+  function spawnImpactBurst(side, color = 'rgba(255,255,255,.45)', label = '', point = fighterAnchor(side)) {
     spawnTransient('impact-burst', (el) => {
-      el.style.left = side === 0 ? '19%' : '66%';
-      el.style.top = '37%';
+      el.style.left = point.x/10 + '%';
+      el.style.top = point.y/5.2 + '%';
       el.style.background = `radial-gradient(circle, ${color} 0, rgba(255,255,255,.18) 36%, transparent 72%)`;
     }, 460);
     if (label) {
@@ -525,46 +528,14 @@
     }
   }
 
-  function spawnAfterimage(side, dx, dy = 0) {
+  function spawnAfterimage(side) {
     if (!highQuality() || reducedMotion()) return;
     const ghost = dom.fighters[side].cloneNode(true);
     ghost.id = '';
     ghost.classList.add('afterimage');
-    ghost.style.transform = motionTransform(dx, dy);
+    ghost.setAttribute('aria-hidden', 'true');
     dom.stage.appendChild(ghost);
-    setTimeout(() => ghost.remove(), 360);
-  }
-
-  function animateActorMotion(side, s) {
-    const actor = dom.fighters[side];
-    if (!actor.animate) return;
-    const dir = side === 0 ? 1 : -1;
-    const fx = s.fx || '';
-    const type = s.type || '';
-    const at = (x, y, offset) => (offset === undefined ? { transform: motionTransform(x, y) } : { offset, transform: motionTransform(x, y) });
-    let kf;
-    if (['guard', 'shield', 'heal', 'focus'].includes(type)) {
-      kf = [at(0, 0), at(-dir * 8, 6, 0.28), at(dir * 8, -12, 0.62), at(0, 0)];
-    } else if (['shadow', 'leaf', 'hammer', 'airhammer'].includes(fx) || ['damage', 'pierce'].includes(type)) {
-      kf = [at(0, 0), at(-dir * 18, 6, 0.18), at(dir * 58, -8, 0.52), at(dir * 74, -12, 0.74), at(0, 0)];
-    } else if (['hammerquake', 'shockwave', 'meteor'].includes(fx)) {
-      kf = [at(0, 0), at(-dir * 10, -14, 0.24), at(dir * 28, 8, 0.6), at(0, 0)];
-    } else {
-      kf = [at(0, 0), at(-dir * 8, 4, 0.22), at(dir * 24, -7, 0.54), at(dir * 14, -2, 0.78), at(0, 0)];
-    }
-    actor.animate(kf, { duration: 720, easing: 'cubic-bezier(.2,.82,.22,1)' });
-  }
-
-  function animateTargetMotion(targetSide, attackerSide) {
-    const actor = dom.fighters[targetSide];
-    if (!actor.animate) return;
-    const push = attackerSide === 0 ? 22 : -22;
-    actor.animate([
-      { transform: motionTransform(0, 0) },
-      { offset: 0.28, transform: motionTransform(push, -5) },
-      { offset: 0.58, transform: motionTransform(push * 0.45, 1) },
-      { transform: motionTransform(0, 0) },
-    ], { duration: 320, easing: 'cubic-bezier(.2,.82,.22,1)' });
+    battle.later(() => ghost.remove(), 360);
   }
 
   function cutinRoleLabel(s) {
@@ -577,7 +548,7 @@
   async function showCutin(side, s) {
     const session = battle;
     const fighter = session.state.fighters[side];
-    if (!fighter) return;
+    if (!fighter || reducedMotion()) return;
     cinematicStage(side, 640, false);
     Audio.sfx('cutin', { pan: pan(side) });
     spawnStageFlash(fxColorForSkill(s), side === 0 ? '24% 48%' : '76% 48%');
@@ -590,110 +561,111 @@
     await session.wait(560);
     el.classList.remove('show');
     el.classList.add('hide');
-    setTimeout(() => el.remove(), 260);
+    session.later(() => el.remove(), 260);
     await session.wait(90);
   }
 
-  const ACTION_STEPS = 32;          // in-between frames per action
-  const ACTION_STEP_MS = 28;        // authored duration of one step at 1x speed
-  const ACTION_DURATION = (ACTION_STEPS - 1) * ACTION_STEP_MS + 44;
   const ACTION_POSES = ['ready', 'charge', 'release', 'strike', 'recover'];
 
-  /**
-   * Plays the five-pose, 32-step action sequence on a requestAnimationFrame timeline and
-   * triggers the impact at t ≈ 0.68. The effect SVG and callout are persistent nodes that
-   * are only updated when the step changes (V9 rebuilt the whole <svg> 32 times per action).
-   */
-  async function playFiveFrameAction(side, s, hit = true, outcome = null) {
-    const session = battle;
+  /** A single session clock drives the cast, every contact and the reaction. */
+  async function playAction(session, side, outcome) {
+    const { skill, hit, crit, damage, absorbed } = outcome;
     const { layer, art, callout } = dom.sequence;
-    const accent = fxColorForSkill(s);
-    const fx = s.fx || '';
-    const support = Engine.isSupport(s);
-    const projectile = /ember|fireball|water|note|bass|electric|wind/.test(fx);
-    const from = fighterAnchor(side);
-    const to = fighterAnchor(1 - side);
-    const heavy = /meteor|shockwave|hammerquake|hammer|airhammer|fireball/.test(fx) || s.type === 'stun';
-    let auraShown = false;
-    let lastStep = -1;
-    let flashed = false;
-    let hitTriggered = false;
+    const [actor, target] = [dom.fighters[side], dom.fighters[1-side]];
+    const plan = Choreography.action(actor.dataset.char, skill.id);
+    const support = outcome.kind !== 'attack';
+    const blocked = absorbed > 0 && damage === 0;
+    const accent = fxColorForSkill(skill);
+    const heavy = /meteor|shockwave|hammer|fireball/.test(skill.fx) || skill.type === 'stun';
+    const barrier = skill.type === 'guard' || skill.type === 'shield';
+    const opts = { pan: pan(side) };
+    const sequence = session.sequence = Sequence.create(dom, session.art, side, outcome, plan, particles);
+    art.style.color = accent;
+    let previous = -1;
+    let revealed = false;
 
-    animateActorMotion(side, s);
-    const castOpts = { pan: pan(side) };
-    if (!session.art?.sound(s, 'cast', castOpts)) Audio.skill(s, 'cast', castOpts);
-    if (/shadow|leaf|hammer|airhammer|note|bass/.test(fx)) spawnSpeedSweep(side, accent);
-    if (/shadow|leaf|airhammer/.test(fx)) {
-      const dir = side === 0 ? 1 : -1;
-      session.later(() => spawnAfterimage(side, dir * 16, -2), 90);
-      session.later(() => spawnAfterimage(side, dir * 42, -8), 150);
-      session.later(() => spawnAfterimage(side, dir * 58, -10), 210);
-    }
-    layer.hidden = false;
-
-    await session.timeline(ACTION_DURATION, (elapsed, control) => {
-      const step = Math.min(ACTION_STEPS - 1, Math.floor(elapsed / ACTION_STEP_MS));
-      if (step === lastStep) return;
-      lastStep = step;
-      const t = step / (ACTION_STEPS - 1);
-      const frameIndex = Math.min(4, Math.floor(t * 5));
-      if (currentFrame[side] !== frameIndex) {
-        setFrame(side, frameIndex);
-        callout.textContent = `${s.name} · ${frameIndex + 1}/5`;
-        callout.animate(FRAME_FLASH, { duration: 160, easing: 'ease' });
+    await session.timeline(plan.duration, (ms, control) => {
+      if (ms === previous) return;  // no duplicate trails or cues during hit-stop
+      const phase = Choreography.phase(plan, ms);
+      const reduced = reducedMotion();
+      if (currentFrame[side] !== phase) {
+        setFrame(side, phase);
+        callout.textContent = `${skill.name} · ${phase+1}/5`;
       }
-      setPose(side, s.type === 'guard' && frameIndex >= 3 ? 'guard' : ACTION_POSES[frameIndex]);
-      if (session.art?.skillLayer(side, s, t, hit, from, to)) {
-        if (art.firstChild) art.textContent = '';
-      } else art.innerHTML = effectFrameArt(side, s, t, hit);
-      if (projectile && t > 0.1 && t < 0.7) particles.trail(fx, from.x + (to.x - from.x) * (t / 0.7), from.y - 10);
-      if (support && !auraShown && t >= 0.5) {
-        auraShown = true;
-        particles.aura(fx, side);
-        if (session.art && PilotArt?.skillBarrier(s)) {
-          const didPlay = session.art.sound(s, 'deploy', castOpts);
-          if (!didPlay) Audio.skill(s, 'cast', castOpts);
+      let pose = skill.type === 'guard' && phase >= 3 ? 'guard' : ACTION_POSES[phase];
+      if (skill.fx === 'shadow' && skill.id === 's2' && phase === 2 && !reduced) {
+        const hand = plan.beats.filter(beat => beat.start <= ms).length;
+        if (hand % 2 === 0) pose = 'palm';
+      }
+      setPose(side, pose);
+      if (previous < plan.launch && ms >= plan.launch && ms < plan.contact) {
+        layer.dataset.phase = 'release';
+        if (!barrier && !session.art?.sound(skill, 'cast', opts)) Audio.skill(skill, 'cast', opts);
+        if (!reduced && /shadow|leaf|hammer|note|bass/.test(skill.fx)) spawnSpeedSweep(side, accent);
+      }
+      if (!reduced && ms < plan.contact) {
+        const crossed = time => time > previous && time <= ms;
+        if (plan.acceleration?.some(crossed) ||
+            (skill.fx === 'shadow' && plan.beats.some(b => crossed(b.start)))) spawnAfterimage(side);
+      }
+
+      if (!revealed && ms >= plan.contact) {
+        revealed = true;
+        layer.dataset.phase = support ? 'deploy' : !hit ? 'miss' : blocked ? 'block' : 'impact';
+        // The engine already spent the shield. Keep its art over the flash for
+        // the contact frame, even if this hit consumed the last point.
+        if (barrier) session.art?.deploy(side, skill);
+        updateHUD(session.state.fighters, absorbed ? 1-side : -1);
+        showOutcome(session, side, outcome);
+        if (support) {
+          if (barrier && !session.art?.sound(skill, 'deploy', opts)) Audio.skill(skill, 'cast', opts);
+          if (!reduced) particles.aura(skill.fx, side);
+        } else if (hit) {
+          const impactOpts = { pan: pan(1-side), crit };
+          const result = { ...outcome, guarded: session.state.fighters[1-side].guard };
+          if (!session.art?.sound(skill, 'impact', impactOpts, result)) {
+            if (blocked) Audio.sfx('shield', impactOpts);
+            else Audio.skill(skill, 'impact', impactOpts);
+          }
+          if (absorbed) target.classList.add('shield-hit');
+          if (!blocked) {
+            target.dataset.track = 'hit';
+            setPose(1-side, 'hit');
+          }
+          if (!reduced) {
+            const point = sequence.goal;
+            if (absorbed) particles.ring(point.x, point.y, '#bdf3ff', 28, 190, .35, 5);
+            if (!blocked) {
+              const label = crit ? 'CRIT' : outcome.statuses.includes('stun') ? 'BREAK' : '';
+              spawnImpactBurst(1-side, accent, label, point);
+              particles.impact(skill.fx, 1-side, { crit, heavy, point });
+              spawnStageFlash(crit ? 'rgba(255,244,210,.52)' : accent, point.x/10+'% '+point.y/5.2+'%');
+              shakeStage(crit || heavy);
+            }
+            control.hold(blocked ? 42 : crit ? 110 : heavy ? 70 : 40);
+          }
         }
       }
-      if (!flashed && step >= 6) {
-        flashed = true;
-        spawnStageFlash(accent, side === 0 ? '24% 58%' : '76% 58%');
-      }
-      if (!hitTriggered && hit && t >= 0.68 && !support) {
-        hitTriggered = true;
-        setPose(1 - side, 'hit');
-        animateTargetMotion(1 - side, side);
-        spawnImpactBurst(1 - side, accent, s.type === 'stun' ? 'BREAK' : '');
-        const impactOpts = { pan: pan(1 - side), crit: !!outcome?.crit };
-        const result = { ...outcome, guarded: !!session.state.fighters[1 - side].guard };
-        if (!session.art?.sound(s, 'impact', impactOpts, result)) Audio.skill(s, 'impact', impactOpts);
-        const crit = !!(outcome && outcome.crit);
-        particles.impact(fx, 1 - side, { crit, heavy });
-        spawnStageFlash(crit ? 'rgba(255,244,210,.62)' : accent, side === 0 ? '76% 48%' : '24% 48%');
-        shakeStage(crit || heavy);
-        control.hold(crit ? 110 : heavy ? 70 : 40); // hit-stop sells the impact
-        session.later(() => { if (!session.state.ended) setPose(1 - side, 'idle'); }, 240);
-      }
+      sequence.draw(ms, reduced, highQuality());
+      previous = ms;
     });
 
+    sequence.clear();
+    session.sequence = null;
     setFrame(side, -1);
-    layer.hidden = true;
-    session.art?.clearSkill();
-    art.textContent = '';
-    if (!session.state.ended) setPose(side, s.type === 'guard' ? 'guard' : 'idle');
+    setPose(side, skill.type === 'guard' ? 'guard' : 'idle');
+    if (absorbed) session.art?.updateBarrier(1-side, session.state.fighters[1-side]);
+    if (!support && hit && !blocked && session.state.fighters[1-side].hp > 0) {
+      setPose(1-side, session.state.fighters[1-side].guard ? 'guard' : 'idle');
+    }
   }
-
-  const FRAME_FLASH = [
-    { opacity: 0.25, transform: 'translateX(-50%) scale(.92)' },
-    { opacity: 1, transform: 'translateX(-50%) scale(1)' },
-  ];
 
   /** Floating combat text; `row` stacks simultaneous popups so they never overlap. */
   function fxText(side, text, cls = 'damage', row = 0) {
     spawnTransient(`fx fx-text ${cls}`, (el) => {
       el.textContent = text;
-      el.style.left = side === 0 ? '22%' : '67%';
-      el.style.top = `${33 - row * 8}%`;
+      el.style.left = side === 0 ? '26%' : '74%';
+      el.style.top = `${33 - row * 9}%`;
     }, 900);
   }
 
@@ -785,9 +757,9 @@
     { test: (f) => f.poison > 0, cls: 'st-debuff', text: (f) => `毒${f.poison}`, title: (f) => `每回合 -5 HP，剩 ${f.poison} 回合` },
   ];
 
-  function updateHUD() {
+  function updateHUD(fighters = battle.state.fighters, heldBarrier = -1) {
     const ended = battle.state.ended;
-    battle.state.fighters.forEach((f, i) => {
+    fighters.forEach((f, i) => {
       const h = dom.hud[i];
       const ratio = Math.max(0, f.hp / f.maxHp);
       h.hp.style.transform = `scaleX(${ratio})`;
@@ -807,7 +779,7 @@
       el.classList.toggle('has-shield', f.shield > 0 && !ended);
       el.style.setProperty('--shield', Math.min(1, f.shield / 50).toFixed(2));
       el.classList.toggle('guarding', f.guard && !ended);
-      battle.art?.updateBarrier(i, f, ended);
+      if (i !== heldBarrier) battle.art?.updateBarrier(i, f, ended);
       dom.stage.classList.toggle(i === 0 ? 'danger-left' : 'danger-right', ratio > 0 && ratio < 0.3);
     });
     dom.roundLabel.textContent = `ROUND ${battle.state.round}`;
@@ -815,6 +787,7 @@
 
   function syncSpeedBadge() {
     const tempo = battle ? battle.tempo : currentTempo();
+    dom.stage.style.setProperty('--tempo', String(tempo));
     dom.speedLabel.hidden = tempo === 1;
     dom.speedLabel.textContent = `${tempo}× SPEED`;
   }
@@ -911,6 +884,8 @@
     const session = battle;
     const state = session.state;
     session.busy = true;
+    dom.stage.classList.add('in-combat');
+    $$('.stage-banner', dom.stage).forEach(el => el.remove());
     dom.waiting.classList.remove('show');
     dom.cmdGrid.innerHTML = '<div class="cmd-note">結算中…依速度與技能優先度處理</div>';
     dom.phaseLabel.textContent = 'RESOLVE';
@@ -928,73 +903,60 @@
     }
   }
 
-  /** Resolves one command with the engine, then animates the outcome. */
+  /** Resolve once. Before contact, present only the cost and start-of-action
+   * decay. Reading live HP here would reveal the entire outcome during windup. */
   async function presentAction(side, skill) {
     const session = battle;
     const state = session.state;
-    const me = state.fighters[side];
-    const op = state.fighters[1 - side];
+    const before = state.fighters.map(f => ({ ...f }));
     const outcome = Engine.resolveAction(state, side, skill);
-    const s = skill;
-    if (outcome.shieldDecay) {
-      log(`${me.character.name} 的護盾流失 ${outcome.shieldDecay} 點。`, 'sys');
-      updateHUD();
+    const caster = before[side];
+    if (outcome.kind === 'skip') {
+      log(`${caster.character.name} 因失衡錯過行動。`, 'sys');
+      fxText(side, 'STUN…', 'miss');
+      return;
     }
+    caster.mp -= skill.cost;
+    if (outcome.shieldDecay) {
+      caster.shield -= outcome.shieldDecay;
+      log(`${caster.character.name} 的護盾流失 ${outcome.shieldDecay} 點。`, 'sys');
+    }
+    updateHUD(before);
+    if (Engine.isSuperSkill(skill)) await showCutin(side, skill);
+    await playAction(session, side, outcome);
+  }
 
+  function showOutcome(session, side, outcome) {
+    const me = session.state.fighters[side], op = session.state.fighters[1-side];
+    const s = outcome.skill;
     switch (outcome.kind) {
-      case 'skip':
-        log(`${me.character.name} 因失衡錯過行動。`, 'sys');
-        fxText(side, 'STUN…', 'miss');
-        return;
       case 'focus':
-        await playFiveFrameAction(side, s, true);
         log(`${me.character.name} 凝神，回復 ${outcome.mpGain} MP${outcome.hpGain ? `，並因被動回復 ${outcome.hpGain} HP` : ''}。`, 'buff');
         fxText(side, `+${outcome.mpGain} MP`, 'mp');
-        if (outcome.hpGain) session.later(() => fxText(side, `+${outcome.hpGain} HP`, 'heal', 1), 160);
+        if (outcome.hpGain) fxText(side, `+${outcome.hpGain} HP`, 'heal', 1);
         return;
       case 'guard':
-        await playFiveFrameAction(side, s, true);
-        setPose(side, 'guard');
-        updateHUD();
         log(`${me.character.name} 進入防禦架勢。`, 'buff');
         return;
       case 'shield':
-        if (Engine.isSuperSkill(s)) await showCutin(side, s);
-        await playFiveFrameAction(side, s, true);
-        updateHUD();
         log(`${me.character.name} 使用「${s.name}」，獲得 ${outcome.shieldGain} 點護盾。`, 'buff');
         fxText(side, `+${outcome.shieldGain} 🛡`, 'shield');
         return;
       case 'heal':
-        if (Engine.isSuperSkill(s)) await showCutin(side, s);
-        await playFiveFrameAction(side, s, true);
         log(`${me.character.name} 使用「${s.name}」，回復 ${outcome.hpGain} HP。`, 'heal');
         fxText(side, `+${outcome.hpGain} HP`, 'heal');
         return;
-      default:
-        break;
     }
-
-    if (Engine.isSuperSkill(s)) await showCutin(side, s);
-    await playFiveFrameAction(side, s, outcome.hit, outcome);
     if (!outcome.hit) {
-      Audio.skill(s, 'miss', { pan: pan(1 - side) });
-      spawnStageFlash('rgba(255,255,255,.16)', side === 0 ? '76% 48%' : '24% 48%');
+      Audio.skill(s, 'miss', { pan: pan(1-side) });
       log(`${me.character.name} 的「${s.name}」落空！`, 'sys');
-      fxText(1 - side, 'MISS', 'miss');
+      fxText(1-side, 'MISS', 'miss');
       return;
     }
     if (outcome.chargeSpent) {
       log(`${me.character.name} 釋放蓄電護盾 ${outcome.chargeSpent} 點，追加 ${outcome.chargeBonus} 點傷害！`, 'buff');
-      updateHUD();
     }
     log(`${me.character.name} 使用「${s.name}」造成 ${outcome.damage}${outcome.absorbed ? `（護盾吸收 ${outcome.absorbed}）` : ''} 點傷害${outcome.crit ? '，暴擊！' : ''}`, outcome.crit ? 'crit' : 'dmg');
-    if (outcome.crit) spawnImpactBurst(1 - side, 'rgba(255,221,117,.56)', 'CRIT');
-    if (outcome.absorbed) {
-      const a = fighterAnchor(1 - side);
-      particles.ring(a.x, a.y, '#bdf3ff', 60, 120, 0.4, 5);
-      restartClass(dom.fighters[1 - side], 'shield-hit', 360);
-    }
     if (outcome.damage > 0) fxText(1 - side, `-${outcome.damage}${outcome.crit ? ' CRIT!' : ''}`, outcome.crit ? 'crit' : 'damage');
     if (outcome.absorbed) fxText(1 - side, outcome.damage > 0 ? `🛡 -${outcome.absorbed}` : `🛡 BLOCK ${outcome.absorbed}`, 'shield', outcome.damage > 0 ? 1 : 0);
     if (outcome.statuses.includes('poison')) log(`${op.character.name} 中毒了，持續 3 回合。`, 'debuff');
@@ -1019,21 +981,37 @@
     battle.koShown = true;
     battle.busy = true;
     const loser = 1 - winner;
-    setPose(loser, 'ko');
+    setPose(loser, reducedMotion() ? 'ko' : 'hit');
+    const fallen = dom.fighters[loser];
+    const fall = Choreography.reactions[fallen.dataset.char].ko;
+    fallen.dataset.track = 'ko';
+    // Finish the fall and the result on the same clock across tempo changes.
+    let celebrated = false;
+    void battle.timeline(1220, ms => {
+      const reduced = reducedMotion();
+      const down = fall[fall.length-1][0] * .55;
+      setPose(loser, reduced || ms >= down ? 'ko' : ms >= 80 ? 'stagger' : 'hit');
+      Sequence.transform(fallen, loser, Choreography.motion(fall, ms, 0, reduced));
+      if (ms >= 900 && !celebrated) {
+        celebrated = true;
+        if (!reduced && ms < 1220) particles.confetti(winner);
+        Audio.music('victory');
+      }
+      if (ms >= 1220) showResult(winner);
+    }).catch(ignoreAbort);
     setPose(winner, 'victory');
     dom.phaseLabel.textContent = 'K.O.';
     dom.cmdGrid.innerHTML = '<div class="cmd-note">K.O.！</div>';
     cinematicStage(winner, 720, true);
     spawnStageFlash('rgba(255,108,112,.42)', '50% 48%');
-    spawnImpactBurst(loser, 'rgba(255,108,112,.5)', 'K.O.');
-    particles.ko(loser);
+    if (!reducedMotion()) {
+      spawnImpactBurst(loser, 'rgba(255,108,112,.5)', 'K.O.');
+      particles.ko(loser);
+    }
     updateHUD();
-    battle.later(() => particles.confetti(winner), 900);
     stageBanner('K.O.', '', true);
     Audio.sfx('ko');
-    battle.later(() => Audio.music('victory'), 900);
     shakeStage(true);
-    battle.later(() => showResult(winner), 1220);
     return true;
   }
 

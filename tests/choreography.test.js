@@ -1,0 +1,120 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { CHARACTERS, UTILITY_SKILLS } = require('../js/data/roster.js');
+const Art = require('../js/render/release-art.js');
+const C = require('../js/render/choreography.js');
+
+const lineup = CHARACTERS.flatMap(c => c.skills.map(skill => [c.id, skill]))
+  .concat(UTILITY_SKILLS.map(skill => ['bear', skill]));
+const shots = {
+  bear: [3,3,6], elephant: [4,3,3], panda: [1,5,7],
+  hummingbird: [1,1,1], orca: [3,3,1], jelly: [4,1,1],
+};
+
+test('the 32 clips use distinct tracks and ordered release/contact markers', () => {
+  const tracks = new Set();
+  for (const [id,skill] of lineup) {
+    const plan = C.action(id,skill.id);
+    const label = id + '.' + skill.id;
+    assert.ok(plan, label);
+    tracks.add(plan.keys);
+    const i = ['basic','s1','s2'].indexOf(skill.id);
+    assert.equal(plan.beats.length, i < 0 ? 1 : shots[id][i], label);
+    assert.equal(plan.beats[0].start, plan.launch);
+    assert.equal(plan.beats.at(-1).end, plan.contact);
+    assert.equal(plan.beats.at(-1).size,1);
+    for (const [n,beat] of plan.beats.entries()) {
+      assert.ok(beat.start < beat.end && beat.end < plan.duration, label);
+      if (n) {
+        assert.ok(beat.start > plan.beats[n-1].start, label);
+        assert.ok(beat.end > plan.beats[n-1].end, label);
+      }
+    }
+    assert.equal(C.phase(plan,0),0);
+    assert.equal(C.phase(plan,plan.launch-1),1);
+    assert.equal(C.phase(plan,plan.launch),2);
+    assert.equal(C.phase(plan,plan.contact),3);
+    assert.equal(C.phase(plan,plan.duration),4);
+    assert.deepEqual(C.motion(plan.keys,plan.duration,180),[0,0,0,1,1,0]);
+  }
+  for (const c of CHARACTERS) {
+    for (const skill of UTILITY_SKILLS) assert.equal(C.action(c.id,skill.id), C.moves[skill.id]);
+    tracks.add(C.reactions[c.id].hit);
+    tracks.add(C.reactions[c.id].ko);
+  }
+  assert.equal(tracks.size,32);
+  for (const keys of tracks) {
+    assert.ok(keys.every(([ms],n) => n===0 ? ms===0 : ms > keys[n-1][0]));
+    for (let ms=0; ms<=keys.at(-1)[0]; ms+=17) {
+      assert.ok(C.motion(keys,ms,140).every(Number.isFinite));
+      assert.deepEqual(C.motion(keys,ms,140,true),[0,0,0,1,1,0]);
+    }
+  }
+});
+
+test('hammer and shield layers remain secondary to one engine outcome', () => {
+  assert.equal(C.moves['hummingbird.s1'].acceleration.length,3);
+  assert.equal(C.moves['hummingbird.s2'].waves.length,3);
+  assert.equal(C.moves['jelly.s1'].crystals,6);
+  assert.equal(C.moves['jelly.s2'].tiers,3);
+  assert.notEqual(C.action('panda','basic'),C.action('panda','s2'));
+  assert.ok(C.action('panda','s2').contact <= 1000);
+});
+
+test('moving emitter, torso and ward mirror in non-square stage space', () => {
+  for (const [id,skill] of lineup) {
+    const left = { id, x:247, ground:436, w:244, h:276, dir:1 };
+    const right = { ...left, x:753, dir:-1 };
+    const plan = C.action(id,skill.id);
+    const tip = C.emitter(left,skill.fx);
+    const front = C.aim(right,true);
+    assert.ok(front.x < C.aim(right,false).x);
+    const reach = C.gap(left,front,tip);
+    for (const { start } of plan.beats) {
+      const motion = C.motion(plan.keys,start,reach);
+      const a = C.point(left,tip,motion), b = C.point(right,tip,motion);
+      assert.ok(Math.abs(a.x+b.x-1000) < 1e-8);
+      assert.equal(a.y,b.y);
+    }
+  }
+  assert.deepEqual(C.emitter({id:'panda'},'shadow','palm'),[.685,.545]);
+});
+
+test('all flights converge on their authored contact and disappear on a hit', () => {
+  const from = { x:366, y:321, ground:439 }, to = { x:714, y:282, ground:444 };
+  for (const [id,skill] of lineup) {
+    if (!['travel','palm','drop','ground'].includes(Art.definition[skill.fx]?.[1])) continue;
+    const plan = C.action(id,skill.id);
+    for (const beat of plan.beats) {
+      const sample = (t, hit) => Art.frame(skill.fx,t,hit,0,from,to,beat,plan.duration);
+      assert.equal(sample(beat.start-1,true),null);
+      assert.ok(sample(beat.start,true).every(Number.isFinite));
+      const last = sample(beat.end-.001,true);
+      assert.ok(Math.abs(last[0]-to.x)<.02,skill.fx);
+      assert.ok(Math.abs(last[1]-(skill.fx==='shockwave'?to.ground:to.y+beat.offset))<.02);
+      assert.equal(sample(beat.end,true),null);
+      if (skill.fx !== 'shockwave') assert.ok(sample(beat.end,false)[0] > to.x);
+      assert.equal(sample(plan.duration,false),null);
+    }
+  }
+});
+
+test('motion packs contain both palettes of transparent 352px WebPs', () => {
+  for (const { id } of CHARACTERS) {
+    const pack = require('../assets/pilot/packs/motion-' + id + '.json');
+    const names = ['charge','follow','stagger','down','victory'];
+    if (id === 'panda') names.push('palm');
+    for (const palette of ['a','b']) {
+      for (const name of names) {
+        const key = [id,palette,name].join('-');
+        const data = Buffer.from(pack[key],'base64');
+        assert.equal(data.toString('ascii',8,16),'WEBPVP8X',key);
+        assert.ok(data[20] & 16,key);
+        assert.equal(data.readUIntLE(24,3)+1,352,key);
+        assert.equal(data.readUIntLE(27,3)+1,352,key);
+      }
+    }
+  }
+});

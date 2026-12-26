@@ -3232,7 +3232,7 @@ kbd {
   width: clamp(58px, 16cqw, 144px);
   max-width: none;
   transform-origin: var(--pilot-pivot-x) var(--pilot-pivot-y);
-  transform: translate(calc(-1 * var(--pilot-pivot-x)),calc(-1 * var(--pilot-pivot-y))) scaleX(var(--pilot-dir,1));
+  transform: translate(calc(-1 * var(--pilot-pivot-x)),calc(-1 * var(--pilot-pivot-y))) rotate(var(--shot-angle,0deg)) scale(var(--pilot-scale,1)) scaleX(var(--pilot-dir,1));
   pointer-events: none;
 }
 .pilot-projectile[data-pilot-fx="ember"] { width: clamp(34px, 10cqw, 87px); }
@@ -3261,9 +3261,6 @@ kbd {
    overflowing and being clipped at the bottom. */
 .cutin-art:has(> .roster-render) { grid-template: minmax(0,1fr) / minmax(0,1fr); justify-items: center; }
 .result-portrait > .roster-render { max-width: 144px; max-height: 144px; }
-.pilot-projectile {
-  width: clamp(55px, calc(16cqw * var(--pilot-scale,1)), calc(144px * var(--pilot-scale,1)));
-}
 
 /* Keep all match settings in view, with a real native radio in every tile. */
 .arena-chooser {
@@ -3479,3 +3476,59 @@ kbd {
 }
 @keyframes cmd-placeholder { from { background-position: 100% 0; } to { background-position: 0 0; } }
 [data-motion="reduced"] .battle-wrap:has(#stage[data-pilot="loading"]) .cmd-grid:empty::before { animation: none; }
+
+/* One transform on the artwork. Nameplates, layout slots and the guard surface
+   stay anchored, including when an attacker crosses the centre of the arena. */
+.stage[data-pilot="ready"].in-combat .pilot-model { animation: none; }
+.fighter[data-track] > .pilot-fighter {
+  transform: translate(-50%,-85.32%) var(--body-motion,translate(0)) scaleX(var(--art-facing,1));
+}
+.fighter[data-track] > .fighter-figure {
+  transform-origin: 50% 85.32%;
+  transform: var(--body-motion,translate(0)) scaleX(var(--art-facing,1));
+}
+.fighter[data-track] > .fighter-figure > svg {
+  transition: none;
+  animation: none !important;
+  transform: none !important;
+}
+.fighter[data-track="ko"].pose-ko > .fighter-figure > svg {
+  transform: translateY(6%) rotate(-72deg) !important;
+  transform-origin: 50% 64%;
+}
+.pilot-model > .pilot-overlay {
+  transform-origin: var(--pilot-pivot-x) var(--pilot-pivot-y);
+  transform: translate(calc(-1 * var(--pilot-pivot-x)),calc(-1 * var(--pilot-pivot-y))) scale(var(--ward-scale,1));
+}
+.pilot-model > .pilot-overlay-back { opacity: calc(.63 * var(--ward-opacity,1)); }
+.pilot-model > .pilot-overlay-front { opacity: calc(.78 * var(--ward-opacity,1)); }
+.pilot-model[data-pilot-barrier="fortress"] > .pilot-overlay-front { opacity: calc(.59 * var(--ward-opacity,1)); }
+.fighter.shield-hit:not(.pilot-has-barrier) > .shield-bubble { opacity: var(--ward-opacity,1); }
+.impact-burst { translate: -50% -50%; width: min(124px,22vw); height: auto; aspect-ratio: 1; }
+.stage .fx-text { z-index: 16; }
+.stage .fx-text.shield { font-size: clamp(14px,2.6vw,28px); }
+.stage .fx-text { translate: -50% 0; }
+.stage.in-combat .fighter.afterimage,
+.stage[data-pilot="ready"].in-combat .pilot-model.afterimage { animation: afterTrail calc(.34s / var(--tempo,1)) ease-out forwards; }
+.stage .afterimage > .pilot-overlay { display: none; }
+.cinematic-cutin.show { animation-duration: calc(.16s / var(--tempo,1)); }
+.cinematic-cutin.show .cutin-card, .cinematic-cutin.right.show .cutin-card {
+  animation-duration: calc(.56s / var(--tempo,1));
+}
+.cinematic-cutin.hide, .cinematic-cutin.hide .cutin-card { animation-duration: calc(.22s / var(--tempo,1)); }
+.stage.zoom-left, .stage.zoom-right { animation-duration: calc(.64s / var(--tempo,1)); }
+.stage.shake { animation-duration: calc(.22s / var(--tempo,1)); }
+.stage.shake-heavy { animation-duration: calc(.34s / var(--tempo,1)); }
+.stage .impact-burst { animation-duration: calc(.42s / var(--tempo,1)); }
+.stage .speed-sweep { animation-duration: calc(.36s / var(--tempo,1)); }
+.stage .fx-flash { animation-duration: calc(.28s / var(--tempo,1)); }
+.stage .fx-text { animation-duration: max(.38s, calc(.85s / var(--tempo,1))); }
+[data-motion="reduced"] .stage :is(.frame-callout,.fx-text,.stage-banner,.shield-bubble,.guard-barrier) {
+  animation: none !important;
+  transition: none !important;
+}
+[data-motion="reduced"] .stage :is(.afterimage,.speed-sweep,.impact-burst) { display: none; }
+
+/* Keep the flame's warm outline on pale arenas. The WebP glow stays underneath. */
+.sequence-layer:is([data-move="bear.basic"],[data-move="bear.s1"]) { mix-blend-mode: normal; }
+[data-motion="reduced"] .stage.in-combat .fighter.afterimage { display: none; }

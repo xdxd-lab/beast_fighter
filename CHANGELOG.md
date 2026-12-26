@@ -6,6 +6,8 @@
 
 ### Changed
 
+- **戰鬥動畫**：六名角色新增雙配色蓄力、收招、敗北與勝利姿勢。反季節火球分兩小一大發射，一秒七掌交替出手，璃璃結界分層展開。命中時同步顯示傷害與護盾吸收。沿用原有傷害、命中、狀態與亂數判定。
+
 - **文件與 QA 工具**（不改遊戲）：新增 `docs/README.md` 文件索引；把整體回歸測試 `regression.py` 與 DOM／Layout 效能量測 `perf_bench.py` 收進 `scripts/qa/`，補上用途與用法說明；收錄使用者原始的雪山 Blender 檔（`docs/arena-cinematics/snow-arena/original/`，附來源與雜湊說明）；刪除已過時的舊 ZIP 校驗檔 `docs/arena-cinematics/SHA256SUMS.txt`。
 
 ## [10.7.0] — 2026-12-12

@@ -291,7 +291,7 @@
 
     /** Effect played on the target when an attack connects. */
     function impact(fx, side, opts = {}) {
-      const { x, y } = anchor(side);
+      const { x, y } = opts.point || anchor(side);
       const family = FX_FAMILY[fx] || 'white';
       const colors = PALETTES[opts.crit ? 'gold' : family];
       const heavy = opts.heavy || opts.crit;

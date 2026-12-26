@@ -41,7 +41,7 @@ Turn-based mind games with arcade-fighter presentation. Runs in a modern browser
 | --- | --- |
 | 玩法 | 六名角色，各有兩套配色；1P vs CPU、1P vs 2P 雙人同機、CPU 觀戰三種模式 |
 | 美術 | 透過 HTTP(S) 開啟時，角色、招式與四座擂台使用離線 3D 預渲染圖（WebP），開場有三種運鏡影片；`file://` 或載入失敗時改用原本的 SVG 經典畫面 |
-| 演出 | 每個動作以 5 個姿勢、32 步的時間軸播放；必殺技全螢幕 cut-in、命中停頓（hit-stop）、依招式輕重調整震動 |
+| 演出 | 各招有獨立的蓄力、連擊與收招節奏，多發攻擊只結算一次；必殺技全螢幕 cut-in、命中停頓（hit-stop）、依招式輕重調整震動 |
 | 特效 | Canvas 粒子系統（加色混合、光暈貼圖、物件池），16 種技能特效分屬 8 種元素色系；半透明護盾、防禦結界、低血量暈影、勝利彩帶 |
 | 音訊 | 介面音、技能音、BGM 與勝利音樂以 Web Audio 即時合成，並經混音匯流排、殘響、壓縮與限幅，峰值保留 1 dB 以上餘裕；靜音時暫停整個音訊處理；波洛火球、璃璃護盾與防禦另有 7 個 MP3 音效 |
 | 介面 | 延遲扣血 HP 條、護盾條、狀態標籤、附快捷鍵與 MP 不足提示的指令卡、能力值條、技能預覽、戰果統計 |
@@ -183,7 +183,9 @@ css/main.css               版面、動畫、特效、品質與減少動態的 C
 js/core/settings.js        設定存取（含驗證與儲存失敗時的退路）
 js/data/roster.js          角色與技能資料（UMD，瀏覽器與 Node 共用）
 js/core/engine.js          純邏輯戰鬥引擎：回合順序、傷害、狀態、勝負、CPU AI、可設種子的 RNG
-js/render/sprites.js       經典畫面的角色 SVG 與 5 姿勢 × 32 步技能特效圖
+js/render/sprites.js       經典畫面的角色與招式 SVG
+js/render/choreography.js  動作時間、連擊節點、發射位置與受擊反應
+js/render/sequence.js      動作、飛行軌跡、施法及命中圖層
 js/render/release-art.js   3D 預渲染圖包的路徑與索引（UMD）
 js/render/arenas.js        四座擂台的素材路徑與隨機抽選（UMD）
 js/render/intro-plans.js   開場運鏡的選擇（UMD）
@@ -212,7 +214,8 @@ scripts/pack-rendered-art.py  把離線渲染的 WebP 打包成圖包 JSON
 不需要安裝任何套件。需要 Node 18 以上與 Python 3；端到端測試需要 Chrome 或 Chromium（找不到時可用 `CHROME=/path/to/chrome` 指定）。
 
 ```bash
-npm test                                  # 53 項單元測試：引擎、角色資料、擂台、開場運鏡、圖包、固定種子對戰結果
+npm test                                  # 單元測試：引擎、角色資料、擂台、開場運鏡、圖包、固定種子對戰結果
+python3 scripts/qa/choreography_test.py   # 多發、命中與護盾同步、落空、減少動態及重設
 python3 scripts/qa/smoke_test.py          # 端到端冒煙測試
 python3 scripts/qa/pilot_view_test.py     # 3D 美術冷啟動、回退與右側角色朝向
 python3 scripts/qa/arena_picker_test.py   # 場景選擇與每場懶載入

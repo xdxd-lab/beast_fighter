@@ -72,6 +72,24 @@
     return `${trail}${art}`;
   }
 
+  /** Reuse the classic drawing at a local pivot. The live timeline moves the
+   * containing group, so a volley does not rebuild SVG paths on every frame. */
+  function localEffect(side, skill) {
+    const x = side === 0 ? 270 : 730;
+    if (skill.fx === 'shadow') {
+      return '<g fill="#dacaff" stroke="#8564e7" stroke-width="3">' +
+        '<path d="M-31 8Q-15-29 0-24Q15-29 31 8C45 45-45 45-31 8Z"/>' +
+        [-2,-1,0,1,2].map(i => `<ellipse cx="${i*17}" cy="${-38+i*i*4}" rx="8" ry="12"/>`).join('') +
+        '<ellipse cy="5" rx="13" ry="9" fill="#fcf7ff"/></g>';
+    }
+    if (['hammer','shockwave','hammerquake'].includes(skill.fx)) {
+      return '<ellipse rx="70" ry="15" stroke="#ffdf85" stroke-width="6" fill="#ffb555" fill-opacity=".34"/>' +
+        '<path d="M-58 0L-87-44L-33-22L-21-74L3-26L32-55L37-16L68-33L52 1" fill="#ffe893" stroke="#ff9e52" stroke-width="5"/>';
+    }
+    const meteor = skill.fx === 'meteor';
+    return `<g transform="translate(${meteor ? x-1000 : -x} ${meteor ? -88 : -280})">${effectFrameArt(side,skill,0)}</g>`;
+  }
+
   const EFFECT_DEFS = '<defs><filter id="g"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
 
   /** Standalone SVG for one effect frame (kept for tooling and tests). */
@@ -79,5 +97,5 @@
     return `<svg viewBox="0 0 1000 520" preserveAspectRatio="none">${EFFECT_DEFS}${effectFrameArt(side, s, t, hit)}</svg>`;
   }
 
-  (root.BeastBrawl = root.BeastBrawl || {}).Sprites = Object.freeze({ fighterSVG, effectFrameArt, effectFrameSVG, EFFECT_DEFS });
+  (root.BeastBrawl = root.BeastBrawl || {}).Sprites = Object.freeze({ fighterSVG, localEffect, effectFrameArt, effectFrameSVG, EFFECT_DEFS });
 })(typeof globalThis !== 'undefined' ? globalThis : this);

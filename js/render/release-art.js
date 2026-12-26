@@ -57,47 +57,50 @@
     const owner = type === 'fighters' ? key.split('-')[0] : definition[key]?.[0] ??
       (/^(shield|fortress)-/.test(key) ? 'jelly' : /^guard-/.test(key) ? 'shared' : null);
     if (!owner) return '';
-    const group = (type === 'fighters' ? 'cast-' : 'fx-') + owner;
+    const group = type === 'fx' ? 'fx-' + owner :
+      (/-(charge|follow|palm|stagger|down|victory)$/.test(key) ? 'motion-' : 'cast-') + owner;
     return safeImage((await load(group))?.[key]);
   }
   function keysFor(fighters) {
     const have = new Set(fighters.map(f => f.character.id).concat('shared'));
     return Object.keys(definition).filter(key => have.has(definition[key][0]));
   }
-  /** In-progress art only. Hit and miss are always supplied by the engine. */
-  function frame(key,t,hit,side,from,to) {
-    if (!definition[key]) return null;
-    const [owner,kind,scale,px,py,natural] = definition[key];
+  // Both WebP and SVG consume the same positions. Standalone previews use a
+  // normalised clock, live battles supply authored millisecond markers per beat.
+  const preview = { start: .12, end: .69, rise: 13, size: 1, offset: 0 };
+  const unit = n => Math.max(0, Math.min(1,n));
+  function frame(key, time, hit, side, from, to, beat = preview, duration = 1) {
+    if (!definition[key] || time < beat.start || time >= duration) return null;
+    const [,kind,scale,px,py,natural] = definition[key];
     const dir = side === 0 ? 1 : -1;
-    const bounded = (v) => Math.max(0, Math.min(1,v));
-    const between = (a,b,p) => a + (b-a)*p;
-    const neutral = [scale,px,py,natural ? dir * natural : 1];
-    const flight = bounded((t-.12)/.57);
-    const active = t>=.12 && t<.96;
-    const overshoot = dir * (hit ? 0 : 30 + 120*bounded((t-.69)/.26));
-    if (kind === 'travel' || kind === 'drop') {
-      if (!active || (hit && t>=.69)) return null;
-      const x = kind === 'drop' ? to.x + overshoot - dir*(1-flight)*90 :
-        between(from.x + dir*43,to.x + overshoot,flight);
-      const y = kind === 'drop' ? between(29,to.y,flight) :
-        between(from.y,to.y,flight) - 13*Math.sin(Math.PI*flight);
-      return [x,y,...neutral,1];
-    }
+    const { start, end, rise, size, offset } = beat;
+    const flight = unit((time-start)/(end-start));
+    const tail = unit((time-end)/(duration-end));
+    const result = (x,y,alpha,zoom = 1,angle = 0) =>
+      [x, y, scale*size*zoom, px, py, natural ? dir*natural : 1, alpha, dir*angle];
+
     if (kind === 'support' || kind === 'aura') {
-      if (t<.40 || t>.96) return null;
-      const opacity = Math.min(1, (t-.4)*15,(.97-t)*11);
-      return [from.x,kind==='aura' ? from.ground : from.y - 26,...neutral,opacity];
+      return result(from.x, kind === 'aura' ? from.ground : from.y-26,
+        Math.min(.88, flight*2, (1-tail)*2), .6 + .4*flight + .14*tail);
     }
     if (kind === 'strike') {
-      if (!hit || t<.65 || t>.94) return null;
-      return [to.x,to.ground,...neutral,Math.min(1, (.97-t)*9)];
+      if (!hit || time < end) return null;
+      return result(to.x, to.ground, (1-tail)*.93, .84 + .41*tail);
     }
-    if (kind === 'ground') {
-      if (!active || t>.86 || (!hit && t>.67)) return null;
-      return [between(from.x,to.x,flight),between(from.ground,to.ground,flight),...neutral,Math.min(1,(.89-t)*12)];
-    }
-    if (!active || t>.78 || (!hit && t>.66)) return null;
-    return [between(from.x,to.x,flight*.94),between(from.y,to.y,flight),...neutral,Math.min(1,(.81-t)*10)];
+    const ground = kind === 'ground';
+    if (time >= end && (hit || ground)) return null;
+    const drop = kind === 'drop';
+    const startX = drop ? to.x-dir*135+offset*3 : from.x;
+    const startY = drop ? 16 : ground ? from.ground : from.y;
+    const targetY = ground ? to.ground : to.y + offset - (hit ? 0 : 97);
+    // Misses fly above and past the target. No terminal burst or stopped frame.
+    const missX = hit ? 0 : dir*(36*flight + 155*tail);
+    const u = drop ? flight*flight : flight;
+    const x = startX + (to.x-startX)*u + missX;
+    const bolt = key === 'electric' ? Math.sin(u*6*Math.PI)*Math.sin(u*Math.PI)*17 : 0;
+    const y = startY + (targetY-startY)*u - rise*Math.sin(Math.PI*u) + bolt - tail*46;
+    const angle = key === 'leaf' ? 300*flight : kind === 'palm' ? offset*.65 : 0;
+    return result(x,y, (size < 1 ? .73 : .95)*(1-tail), .76+.24*Math.min(1,flight*3), angle);
   }
   const api=Object.freeze({fighterIds,definition,loadPortraits,portrait,asset,keysFor,frame});
   if (typeof module === 'object' && module.exports) module.exports=api;
