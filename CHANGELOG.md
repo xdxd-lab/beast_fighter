@@ -4,6 +4,15 @@
 
 ## [Unreleased]
 
+## [10.8.0] — 2026-12-26
+
+六名角色的 18 招、受擊與倒地動作，加上共用防禦和凝神，共更新 32 項戰鬥演出。多發攻擊仍只結算一次。
+
+### Added
+
+- 從 Blender 模型渲染 62 張透明姿勢圖，按參戰角色載入。
+- 新增多發、護盾、落空、減少動態及六名角色雙配色 KO 流程的瀏覽器測試。
+
 ### Changed
 
 - **戰鬥動畫**：六名角色新增雙配色蓄力、收招、敗北與勝利姿勢。反季節火球分兩小一大發射，一秒七掌交替出手，璃璃結界分層展開。命中時同步顯示傷害與護盾吸收。沿用原有傷害、命中、狀態與亂數判定。
@@ -156,7 +165,8 @@ V10 把 V9 原型整理成可長期維護、可測試的商業級網頁遊戲。
 
 - 以 V9 Ultimate Overhaul Edition 作為 GitHub Pages 的網頁入口，所有程式都放在單一 `index.html`。
 
-[Unreleased]: https://github.com/xdxd-lab/beast_fighter/compare/v10.7.0...HEAD
+[Unreleased]: https://github.com/xdxd-lab/beast_fighter/compare/v10.8.0...HEAD
+[10.8.0]: https://github.com/xdxd-lab/beast_fighter/compare/v10.7.0...v10.8.0
 [10.7.0]: https://github.com/xdxd-lab/beast_fighter/compare/v10.6.0...v10.7.0
 [10.6.0]: https://github.com/xdxd-lab/beast_fighter/compare/v10.5.0...v10.6.0
 [10.5.0]: https://github.com/xdxd-lab/beast_fighter/compare/6a20c08...v10.5.0
