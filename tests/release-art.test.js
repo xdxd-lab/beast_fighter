@@ -54,3 +54,33 @@ test('non-contact outcomes never show a hit-only effect; projectiles overshoot',
   assert.deepEqual(frame('focus',.52,true,0,from,to).slice(0,2),[from.x,from.ground]);
   assert.deepEqual(frame('heal',.52,true,0,from,to).slice(0,2),[from.x,from.y-26]);
 });
+
+test('a cached pre-fall pack is bypassed once and the new URL is reusable across visits', async () => {
+  const vm = require('node:vm');
+  const source = fs.readFileSync(require.resolve('../js/render/release-art.js'), 'utf8');
+  const base = 'assets/pilot/packs/';
+  const old = base + 'motion-bear.json';
+  const cache = new Map([[old, { 'bear-a-down': 'AAAA' }]]);
+  const downloads = [];
+  async function fetch(url) {
+    if (!cache.has(url)) {
+      downloads.push(url);
+      cache.set(url, load(url.slice(base.length).split('.json')[0]));
+    }
+    return { ok: true, json: async () => cache.get(url) };
+  }
+  const current = load('motion-bear');
+  for (let visit = 0; visit < 2; visit++) {
+    const page = { fetch };
+    vm.runInNewContext(source, page);
+    const art = page.BeastBrawl.ReleaseArt;
+    for (const pose of ['fall1', 'fall2', 'down']) {
+      const key = 'bear-a-' + pose;
+      assert.equal(await art.asset('fighters/' + key), 'data:image/webp;base64,' + current[key]);
+    }
+    await art.asset('fighters/bear-a-idle');
+    await art.asset('fx/ember');
+    await art.loadPortraits();
+  }
+  assert.deepEqual(downloads, [old + '?v=2', base + 'cast-bear.json', base + 'fx-bear.json', base + 'portraits.json']);
+});

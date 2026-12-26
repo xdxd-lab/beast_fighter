@@ -215,6 +215,7 @@ scripts/pack-rendered-art.py  把離線渲染的 WebP 打包成圖包 JSON
 
 ```bash
 npm test                                  # 單元測試：引擎、角色資料、擂台、開場運鏡、圖包、固定種子對戰結果
+python3 scripts/qa/landscape_test.py      # 短橫屏戰場、血量與指令操作、旋轉及縮放
 python3 scripts/qa/choreography_test.py   # 多發、命中與護盾同步、落空、減少動態及重設
 python3 scripts/qa/ko_test.py             # 六角雙配色 12 場，核對受擊、踉蹌、倒地與勝利圖及結算順序
 python3 scripts/qa/smoke_test.py          # 端到端冒煙測試
@@ -270,7 +271,7 @@ Paint 與 Raster 時間在 headless 環境下雜訊太大，沒有列入比較�
 
 ## 瀏覽器支援
 
-自動化測試在 Chrome（桌面、320–390 px 直向與 844×390 橫向行動版模擬）上執行，未在實體手機上測試。程式只使用 Firefox、Safari、Edge 現行版本也支援的標準 API：Web Audio、Canvas 2D、Web Animations、CSS `aspect-ratio`、WebP，開場影片提供 WebM（VP9）與 MP4（H.264）兩種格式。不支援 Web Audio 的環境仍可正常遊玩，只是沒有聲音。
+自動化測試在 Chrome（桌面、320–390 px 直向與 667×375、800×360、844×390 橫向行動版模擬）上執行，未在實體手機上測試。程式只使用 Firefox、Safari、Edge 現行版本也支援的標準 API：Web Audio、Canvas 2D、Web Animations、CSS `aspect-ratio`、WebP，開場影片提供 WebM（VP9）與 MP4（H.264）兩種格式。不支援 Web Audio 的環境仍可正常遊玩，只是沒有聲音。
 
 ## 部署
 

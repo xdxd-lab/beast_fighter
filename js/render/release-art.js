@@ -27,7 +27,9 @@
   const texture = 'data:image/webp;base64,';
   function load(group) {
     if (groups.has(group)) return groups.get(group);
-    const promise = fetch('assets/pilot/packs/' + group + '.json', { credentials: 'same-origin' })
+    // Revision 2 adds fall1/fall2. Bump only when motion packs change.
+    const suffix = group.startsWith('motion-') ? '?v=2' : '';
+    const promise = fetch('assets/pilot/packs/' + group + '.json' + suffix, { credentials: 'same-origin' })
       .then(async r => {
         if (!r.ok) throw new Error('Local art pack unavailable');
         const entries = await r.json();
