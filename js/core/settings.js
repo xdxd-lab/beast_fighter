@@ -12,9 +12,9 @@
 
   const DEFAULTS = Object.freeze({
     muted: false,
-    masterVolume: 0.8,
-    musicVolume: 0.6,
-    sfxVolume: 0.85,
+    masterVolume: 0.5,
+    musicVolume: 0.5,
+    sfxVolume: 0.5,
     tempo: 1,               // battle speed: 1 | 1.5 | 2
     quality: 'auto',        // 'auto' | 'high' | 'low'
     reducedMotion: 'auto',  // 'auto' | 'on' | 'off'

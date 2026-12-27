@@ -43,7 +43,7 @@ Turn-based mind games with arcade-fighter presentation. Runs in a modern browser
 | 美術 | 透過 HTTP(S) 開啟時，角色、招式與四座擂台使用離線 3D 預渲染圖（WebP），開場有三種運鏡影片；`file://` 或載入失敗時改用原本的 SVG 經典畫面 |
 | 演出 | 各招有獨立的蓄力、連擊與收招節奏，多發攻擊只結算一次；必殺技全螢幕 cut-in、命中停頓（hit-stop）、依招式輕重調整震動 |
 | 特效 | Canvas 粒子系統（加色混合、光暈貼圖、物件池），16 種技能特效分屬 8 種元素色系；半透明護盾、防禦結界、低血量暈影、勝利彩帶 |
-| 音訊 | 介面音、技能音、BGM 與勝利音樂以 Web Audio 即時合成，並經混音匯流排、殘響、壓縮與限幅，峰值保留 1 dB 以上餘裕；靜音時暫停整個音訊處理；波洛火球、璃璃護盾與防禦另有 7 個 MP3 音效 |
+| 音訊 | 介面音、技能音、BGM 與勝利音樂以 Web Audio 即時合成，並經混音匯流排、殘響、壓縮與限幅，輸出端固定衰減 1.5 dB；靜音時暫停整個音訊處理；波洛火球、璃璃護盾與防禦另有 7 個 MP3 音效 |
 | 介面 | 延遲扣血 HP 條、護盾條、狀態標籤、附快捷鍵與 MP 不足提示的指令卡、能力值條、技能預覽、戰果統計 |
 | 無障礙 | 全程可用鍵盤操作、對話框開啟時背景設為 `inert`、`aria-live` 戰鬥紀錄、遵循「減少動態效果」系統設定、觸控按鈕至少 44 px |
 | 行動裝置 | 觸控漣漪與多點編號回饋；版面在 320–390 px 寬度下經自動化測試 |
@@ -153,11 +153,13 @@ python3 -m http.server 8000   # 然後開啟 http://localhost:8000
 
 | 設定 | 選項 | 預設 |
 | --- | --- | --- |
-| 主音量／音樂／音效 | 0–100%（每格 5%） | 80% / 60% / 85% |
+| 主音量／音樂／音效 | 0–100%（每格 5%） | 50% / 50% / 50% |
 | 全部靜音 | 開／關 | 關 |
 | 戰鬥速度 | 1× / 1.5× / 2× | 1× |
 | 特效品質 | 自動 / 高 / 省電 | 自動（偵測到掉幀時自動降為省電） |
 | 減少動態效果 | 跟隨系統 / 開 / 關 | 跟隨系統 |
+
+首次遊玩或重設時使用上表預設值。舊設定會保留，包括 0% 與靜音。相同滑桿位置下，主音量倍率維持不變，音樂增益調為原來的 0.8 倍，音效增益調為 1.1 倍。
 
 給展示與自動化測試使用的網址參數。無法辨識的值會改用預設；`seed` 例外，非數字（如 `?seed=abc`）會變成種子 0：
 
@@ -216,6 +218,8 @@ scripts/pack-rendered-art.py  把離線渲染的 WebP 打包成圖包 JSON
 ```bash
 npm test                                  # 單元測試：引擎、角色資料、擂台、開場運鏡、圖包、固定種子對戰結果
 python3 scripts/qa/landscape_test.py      # 短橫屏戰場、血量與指令操作、旋轉及縮放
+python3 scripts/qa/landscape_combat_test.py --shots .qa/combat  # 640×288 近身與多發對戰，另存圖證
+python3 scripts/qa/landscape_combat_test.py --arena all --crit-stun --shots .qa/crit-stun  # 四擂台暴擊失衡
 python3 scripts/qa/choreography_test.py   # 多發、命中與護盾同步、落空、減少動態及重設
 python3 scripts/qa/ko_test.py             # 六角雙配色 12 場，核對受擊、踉蹌、倒地與勝利圖及結算順序
 python3 scripts/qa/smoke_test.py          # 端到端冒煙測試
@@ -225,13 +229,18 @@ python3 scripts/qa/select_detail_test.py  # 320–390 px 選角詳情與配色�
 python3 scripts/qa/jelly_shields_test.py  # 璃璃護盾數值
 python3 scripts/qa/regression.py          # 選角配色、說明視窗、失衡跳過、再戰與 CPU 回應的整體回歸
 python3 scripts/qa/perf_bench.py [URL]    # 固定對戰的 DOM 節點與 Layout 次數（「效能」第一張表）
+python3 scripts/qa/audio_volume_test.py   # 音量、靜音、殘響、七個 MP3 樣本及疊音峰值
 python3 scripts/qa/audio_check.py         # 離線渲染音樂與音效、量測響度，輸出 WAV 到 .qa/audio
 python3 scripts/qa/render_assets.py       # 重新產生 favicon PNG、分享預覽圖與 README 圖片
 ```
 
 冒煙測試會檢查：角色選擇正常顯示；固定種子的 CPU 觀戰能打到結算畫面；只用鍵盤能打完一場 1P 對戰；結算中重開不會殘留上一場；沒有 console 錯誤；390 px 寬度沒有水平捲軸。
 
-GitHub Actions（`.github/workflows/ci.yml`）在每次 push 到 `main` 與每個 PR 時，執行單元測試與八支 `*_test.py` 瀏覽器測試，並把冒煙測試與短橫屏截圖上傳為 artifact。`regression.py` 另在本機執行。
+GitHub Actions（`.github/workflows/ci.yml`）在每次 push 到 `main` 與每個 PR 時，執行單元測試與八支 `*_test.py` 瀏覽器測試，並把冒煙測試與短橫屏截圖上傳為 artifact。`regression.py` 和 `landscape_combat_test.py` 另在本機執行。
+
+短橫屏對戰測試預設在雪山擂台以 3D、正常速度執行。熊貓普攻與七掌、蜂鳥三招、北極熊火球與隕星，以及大象、虎鯨、水母的普攻各對六種角色，交換左右，固定種子 73 落空、1 命中，共 240 案。對手選凝神。測試檢查出招至接觸時的血量、受擊反應、特效及文字位置。加上 `--shots` 會保留每案的 JSON、出招與結果截圖，供目視檢查角色輪廓、投射物和文字遮擋。可加 `--move panda.s2 --opponent elephant` 單跑一組四案。
+
+用 `--arena` 指定 `snow`、`tide-harbor`、`bamboo-theater` 或 `thunder-terrace`，也可用 `all` 跑四座擂台。檔名以擂台 ID 開頭。加上 `--crit-stun` 時只測蜂鳥「天空墜星槌」對凝神，以種子 13 觸發暴擊與失衡，四擂台共 48 案。測試核對傷害數字與血量差、CRIT 標籤和 STUN!，並在動畫中檢查同時可見的浮字是否越界或相互遮擋。
 
 ## 效能
 
@@ -271,10 +280,11 @@ Paint 與 Raster 時間在 headless 環境下雜訊太大，沒有列入比較�
 
 ## 瀏覽器支援
 
-自動化測試在 Chrome（桌面、320–390 px 直向與 640×288、667×375、800×360、844×390 橫向行動版模擬）上執行，未在實體手機上測試。程式只使用 Firefox、Safari、Edge 現行版本也支援的標準 API：Web Audio、Canvas 2D、Web Animations、CSS `aspect-ratio`、WebP，開場影片提供 WebM（VP9）與 MP4（H.264）兩種格式。不支援 Web Audio 的環境仍可正常遊玩，只是沒有聲音。
+自動化測試在 Chrome（桌面、320–390 px 直向與 640×288、667×375、800×360、844×390 橫向行動版模擬）上執行。使用者曾回報手機與 Safari 遊玩大致正常，v10.9.1 的音量與短橫屏修正仍待實機確認。程式只使用 Firefox、Safari、Edge 現行版本也支援的標準 API：Web Audio、Canvas 2D、Web Animations、CSS `aspect-ratio`、WebP，開場影片提供 WebM（VP9）與 MP4（H.264）兩種格式。不支援 Web Audio 的環境仍可正常遊玩，只是沒有聲音。
 
-### v10.9.0 待驗項目
+### v10.9.1 待驗項目
 
+- 在實機確認首次遊玩與舊版偏好的音量、切換音樂時的靜音，以及連續重擊的聽感。
 - 在 iPhone、iPad 的 Safari 與 Android 手機的 Chrome 實測橫直切換、瀏覽器工具列伸縮、顯示縮放與觸控，確認五個指令都能點選。
 - 在 macOS 與 iOS 的 Safari 檢查 WebP 動作包更新、慢速載入時的姿勢回退，以及開啟「減少動態」後的倒地首幀。
 - 在效能較低的實機測試不同擂台與角色配對，觀察多發招式和近身落空時的流暢度、遮擋與 MISS 提示。Chrome 模擬截圖未涵蓋所有配對和幀率。

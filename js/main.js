@@ -520,9 +520,10 @@
       el.style.background = `radial-gradient(circle, ${color} 0, rgba(255,255,255,.18) 36%, transparent 72%)`;
     }, 460);
     if (label) {
-      spawnTransient('combo-tag', (el) => {
+      const damageTag = label === 'BREAK' || label === 'CRIT';
+      spawnTransient(damageTag ? 'combo-tag damage-tag' : 'combo-tag', (el) => {
         el.textContent = label;
-        el.style.left = side === 0 ? '15%' : '62%';
+        el.dataset.side = side;
         el.style.top = '30%';
       }, 620);
     }
@@ -663,7 +664,7 @@
   function fxText(side, text, cls = 'damage', row = 0) {
     spawnTransient(`fx fx-text ${cls}`, (el) => {
       el.textContent = text;
-      el.style.left = side === 0 ? '26%' : '74%';
+      el.dataset.side = side;
       el.style.top = `${33 - row * 9}%`;
     }, 900);
   }
@@ -964,7 +965,7 @@
     if (outcome.statuses.includes('slow')) log(`${op.character.name} 的速度暫時下降。`, 'debuff');
     if (outcome.statuses.includes('stun')) {
       log(`${op.character.name} 失衡！下回合無法行動。`, 'debuff');
-      session.later(() => fxText(1 - side, 'STUN!', 'crit', 2), 120);
+      session.later(() => fxText(1 - side, 'STUN!', 'crit stun', 2), 120);
       Audio.sfx('stun', { pan: pan(1 - side) });
     }
   }
