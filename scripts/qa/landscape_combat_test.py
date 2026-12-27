@@ -7,10 +7,12 @@ import argparse
 import json
 from pathlib import Path
 
-from arena_picker_test import fight_turn
+from arena_picker_test import IDS, fight_turn
 from cdp import Chrome
 from pilot_view_test import check, server, visit
 
+ARENAS = [arena for arena in IDS if arena != "random"]
+CRIT_STUN_SEED = 13
 ROSTER = ('bear', 'elephant', 'panda', 'hummingbird', 'orca', 'jelly')
 # Move, number of launches, projectile slots remaining at first miss.
 # Direct hammer strikes have no flying sprite. Missed palms stop in the gap.
@@ -43,21 +45,26 @@ WATCH = """
   observer.observe(target,{attributes:true,attributeFilter:['class','data-track']});
   observer.observe(q('#p'+defender+'HpBar'),{attributes:true,attributeFilter:['aria-valuenow']});
   observer.observe(q('#stage'),{childList:true});
-  // With seed 1 the dive always stuns without a critical hit.
-  // STUN starts 120 ms after damage. Compare the animated boxes while
-  // both are legible, including the BREAK badge behind them.
+  // STUN starts 120 ms after damage. Check each visible pair even before
+  // STUN arrives, and keep one frame with all three cues for review.
   if (move === 'hummingbird.s2') {
     report.stunSamples = 0;
     const sample = () => {
-      const damage = q('.fx-text.damage'), stun = labels().find(n=>n.textContent==='STUN!'), tag = q('.combo-tag');
-      if (damage && stun && tag?.textContent==='BREAK' && [damage,stun,tag].every(n=>Number(getComputedStyle(n).opacity)>.35)) {
-        const boxes = [damage,stun,tag].map(n=>n.getBoundingClientRect());
+      const damage = q('.fx-text.damage,.fx-text.crit:not(.stun)');
+      const nodes = [damage, q('.fx-text.stun'), q('.combo-tag')]
+        .filter(n=>n && Number(getComputedStyle(n).opacity)>.35);
+      if (nodes.length >= 2) {
+        const boxes = nodes.map(n=>n.getBoundingClientRect());
         const stage = q('#stage').getBoundingClientRect();
-        report.stunSamples++;
+        const cues = nodes.map((n,i)=>({text:n.textContent, box:boxes[i].toJSON()}));
+        if (nodes.length === 3) {
+          report.stunSamples++;
+          report.cues ??= cues;
+        }
         if (boxes.some((a,i)=>a.width<=0 || a.height<=0 || a.left<stage.left ||
             a.right>stage.right || a.top<stage.top || a.bottom>stage.bottom ||
             boxes.slice(i+1).some(b=>a.left<b.right && b.left<a.right &&
-              a.top<b.bottom && b.top<a.bottom))) report.collision = boxes.map(b=>b.toJSON());
+              a.top<b.bottom && b.top<a.bottom))) report.collision ??= cues;
       }
       requestAnimationFrame(sample);
     };
@@ -97,20 +104,25 @@ def validate(report, phase, count, remaining):
                    and f['text'] in ([], ['MISS']) for f in frames[contact:])
     else:
         assert outcome['hit'] and outcome['recoil'] and outcome['burst']
+        critical = report['seed'] == CRIT_STUN_SEED
+        expected = str(outcome['hp']-hp) + (' CRIT!' if critical else '')
+        assert outcome['hp'] < hp and label['text'] == expected
         if 'stunSamples' in report:
             assert report['stunSamples'] > 0 and 'collision' not in report
-        assert outcome['hp'] < hp and label['text'].split()[0] == str(outcome['hp']-hp)
+            assert [cue['text'] for cue in report['cues']] == [
+                expected, 'STUN!', 'CRIT' if critical else 'BREAK']
 
 
-def scenario(c, url, move, count, remaining, opponent, side, seed, phase, shots):
-    name = f'{move}-p{side+1}-vs-{opponent}-{seed}-{phase}'
+def scenario(c, url, arena, move, count, remaining, opponent, side, seed, phase, shots):
+    name = f'{arena}-{move}-p{side+1}-vs-{opponent}-{seed}-{phase}'
     actor, skill = move.split('.')
     players = [actor, opponent] if side == 0 else [opponent, actor]
-    visit(c, url + f'?arena=snow&art=3d&mode=local&seed={seed}&intro=0&mute=1&speed=1')
+    visit(c, url + f'?arena={arena}&art=3d&mode=local&seed={seed}&intro=0&mute=1&speed=1')
     for p, fighter in enumerate(players, 1):
         c.eval(f"""q('#p{p}Roster [data-index="{ROSTER.index(fighter)}"]').click()""")
     c.eval("BeastBrawl.Settings.set('reducedMotion','off'); q('#startBtn').click()")
     check(c, "readyArt() && q('#phaseLabel').textContent==='COMMAND'", name, 12)
+    assert c.eval("q('#stage').dataset.arena") == arena, name
     assert c.eval('[innerWidth,innerHeight]') == [640, 288]
     assert c.eval("[q('#fighter1').dataset.char,q('#fighter2').dataset.char]") == players
     c.eval(f"({WATCH})('{move}',{2-side})")
@@ -132,6 +144,7 @@ def scenario(c, url, move, count, remaining, opponent, side, seed, phase, shots)
         assert c.eval("readLabel()"), (name, 'late result shot')
     assert c.wait_for("q('#sequenceLayer').hidden", 3, .03), name
     report = c.eval('report')
+    report.update(arena=arena, move=move, opponent=opponent, attacker=side+1, seed=seed)
     if shots:
         (shots / f'{name}.json').write_text(json.dumps(report, indent=2))
     try:
@@ -144,24 +157,34 @@ def scenario(c, url, move, count, remaining, opponent, side, seed, phase, shots)
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--shots', type=Path)
+    parser.add_argument('--arena', choices=[*ARENAS, 'all'], default='snow')
     parser.add_argument('--move', choices=[m[0] for m in MOVES])
     parser.add_argument('--opponent', choices=ROSTER)
+    parser.add_argument('--crit-stun', action='store_true',
+                        help='Only run the seeded critical hit with stun (hummingbird.s2)')
     args = parser.parse_args()
+    outcomes = ((73, 'miss'), (1, 'impact'))
+    if args.crit_stun:
+        if args.move and args.move != 'hummingbird.s2':
+            parser.error('--crit-stun requires hummingbird.s2')
+        args.move = 'hummingbird.s2'
+        outcomes = ((CRIT_STUN_SEED, 'impact'),)
     if args.shots:
         args.shots.mkdir(parents=True, exist_ok=True)
     cases = 0
     with server() as (url, _, _), Chrome(640, 288) as c:
         c.viewport(640, 288, mobile=True)
-        for move, count, remaining in MOVES:
-            if args.move and args.move != move:
-                continue
-            for opponent in ROSTER:
-                if args.opponent and args.opponent != opponent:
+        for arena in (ARENAS if args.arena == 'all' else [args.arena]):
+            for move, count, remaining in MOVES:
+                if args.move and args.move != move:
                     continue
-                for side in (0, 1):
-                    for seed, phase in ((73, 'miss'), (1, 'impact')):
-                        scenario(c, url, move, count, remaining, opponent, side, seed, phase, args.shots)
-                        cases += 1
+                for opponent in ROSTER:
+                    if args.opponent and args.opponent != opponent:
+                        continue
+                    for side in (0, 1):
+                        for seed, phase in outcomes:
+                            scenario(c, url, arena, move, count, remaining, opponent, side, seed, phase, args.shots)
+                            cases += 1
     print(f'PASS {cases} combat cases')
 
 
