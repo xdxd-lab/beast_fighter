@@ -43,6 +43,26 @@ WATCH = """
   observer.observe(target,{attributes:true,attributeFilter:['class','data-track']});
   observer.observe(q('#p'+defender+'HpBar'),{attributes:true,attributeFilter:['aria-valuenow']});
   observer.observe(q('#stage'),{childList:true});
+  // With seed 1 the dive always stuns without a critical hit.
+  // STUN starts 120 ms after damage. Compare the animated boxes while
+  // both are legible, including the BREAK badge behind them.
+  if (move === 'hummingbird.s2') {
+    report.stunSamples = 0;
+    const sample = () => {
+      const damage = q('.fx-text.damage'), stun = labels().find(n=>n.textContent==='STUN!'), tag = q('.combo-tag');
+      if (damage && stun && tag?.textContent==='BREAK' && [damage,stun,tag].every(n=>Number(getComputedStyle(n).opacity)>.35)) {
+        const boxes = [damage,stun,tag].map(n=>n.getBoundingClientRect());
+        const stage = q('#stage').getBoundingClientRect();
+        report.stunSamples++;
+        if (boxes.some((a,i)=>a.width<=0 || a.height<=0 || a.left<stage.left ||
+            a.right>stage.right || a.top<stage.top || a.bottom>stage.bottom ||
+            boxes.slice(i+1).some(b=>a.left<b.right && b.left<a.right &&
+              a.top<b.bottom && b.top<a.bottom))) report.collision = boxes.map(b=>b.toJSON());
+      }
+      requestAnimationFrame(sample);
+    };
+    requestAnimationFrame(sample);
+  }
   // The floating text starts at opacity zero. Measure it during the fade-in.
   window.readLabel = () => {
     const el = labels()[0];
@@ -77,6 +97,8 @@ def validate(report, phase, count, remaining):
                    and f['text'] in ([], ['MISS']) for f in frames[contact:])
     else:
         assert outcome['hit'] and outcome['recoil'] and outcome['burst']
+        if 'stunSamples' in report:
+            assert report['stunSamples'] > 0 and 'collision' not in report
         assert outcome['hp'] < hp and label['text'].split()[0] == str(outcome['hp']-hp)
 
 
@@ -101,7 +123,10 @@ def scenario(c, url, move, count, remaining, opponent, side, seed, phase, shots)
                           f"{max(1, count-1)})", 8, .015), name
         c.screenshot(shots / f'{name}-release.png')
         assert c.eval("q('#sequenceLayer').dataset.phase==='release'"), (name, 'late release shot')
-    check(c, 'readLabel()', name + ' visible result', 8)
+    visible = 'readLabel()'
+    if move == 'hummingbird.s2' and phase == 'impact':
+        visible += ' && report.stunSamples>0'
+    assert c.wait_for(visible, 8, .02), (name, 'no visible result')
     if shots:
         c.screenshot(shots / f'{name}-result.png')
         assert c.eval("readLabel()"), (name, 'late result shot')

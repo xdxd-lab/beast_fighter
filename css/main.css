@@ -1240,6 +1240,11 @@ main {
   z-index: 12;
 }
 
+.fx-text[data-side="0"] { left: 26%; }
+.fx-text[data-side="1"] { left: 74%; }
+.combo-tag[data-side="0"] { left: 15%; }
+.combo-tag[data-side="1"] { left: 62%; }
+
 .fx-text {
   font-size: 36px;
   font-weight: 1000;
@@ -3482,6 +3487,19 @@ kbd {
   .frame-callout { top: 4%; padding: 3px 9px; font-size: 11px; }
   .fx-text, .fx-text.shield { font-size: 22px; }
   .fx-text.crit { font-size: 28px; }
+  /* A delayed STUN and the rising BREAK badge otherwise cross the damage
+     number on short stages. Stack both in the defender's outer margin. */
+  .stage :is(.break-tag, .fx-text.stun)[data-side="0"] { left: 9%; }
+  .stage :is(.break-tag, .fx-text.stun)[data-side="1"] { left: 91%; }
+  .stage .break-tag {
+    translate: -50% 0;
+    padding: 3px 5px;
+    font-size: min(11px, 2.7cqw);
+  }
+  .stage .fx-text.stun {
+    margin-top: 40cqh;
+    font-size: min(18px, 4cqw);
+  }
   .commands {
     grid-area: 1 / 2 / 3 / 3;
     container-type: size;
