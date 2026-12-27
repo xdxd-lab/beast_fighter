@@ -216,6 +216,7 @@ scripts/pack-rendered-art.py  把離線渲染的 WebP 打包成圖包 JSON
 ```bash
 npm test                                  # 單元測試：引擎、角色資料、擂台、開場運鏡、圖包、固定種子對戰結果
 python3 scripts/qa/landscape_test.py      # 短橫屏戰場、血量與指令操作、旋轉及縮放
+python3 scripts/qa/landscape_combat_test.py --shots .qa/combat  # 640×288 近身與多發對戰，另存圖證
 python3 scripts/qa/choreography_test.py   # 多發、命中與護盾同步、落空、減少動態及重設
 python3 scripts/qa/ko_test.py             # 六角雙配色 12 場，核對受擊、踉蹌、倒地與勝利圖及結算順序
 python3 scripts/qa/smoke_test.py          # 端到端冒煙測試
@@ -231,7 +232,9 @@ python3 scripts/qa/render_assets.py       # 重新產生 favicon PNG、分享預
 
 冒煙測試會檢查：角色選擇正常顯示；固定種子的 CPU 觀戰能打到結算畫面；只用鍵盤能打完一場 1P 對戰；結算中重開不會殘留上一場；沒有 console 錯誤；390 px 寬度沒有水平捲軸。
 
-GitHub Actions（`.github/workflows/ci.yml`）在每次 push 到 `main` 與每個 PR 時，執行單元測試與八支 `*_test.py` 瀏覽器測試，並把冒煙測試與短橫屏截圖上傳為 artifact。`regression.py` 另在本機執行。
+GitHub Actions（`.github/workflows/ci.yml`）在每次 push 到 `main` 與每個 PR 時，執行單元測試與八支 `*_test.py` 瀏覽器測試，並把冒煙測試與短橫屏截圖上傳為 artifact。`regression.py` 和 `landscape_combat_test.py` 另在本機執行。
+
+短橫屏對戰測試在雪山擂台以 3D、正常速度執行。熊貓普攻與七掌、蜂鳥三招、北極熊火球與隕星，以及大象、虎鯨、水母的普攻各對六種角色，交換左右，固定種子 73 落空、1 命中，共 240 案。對手選凝神。測試檢查出招至接觸時的血量、受擊反應、特效及文字位置。加上 `--shots` 會保留每案的 JSON、出招與結果截圖，供目視檢查角色輪廓、投射物和文字遮擋。可加 `--move panda.s2 --opponent elephant` 單跑一組四案。
 
 ## 效能
 
