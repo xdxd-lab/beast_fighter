@@ -280,10 +280,11 @@ Paint 與 Raster 時間在 headless 環境下雜訊太大，沒有列入比較�
 
 ## 瀏覽器支援
 
-自動化測試在 Chrome（桌面、320–390 px 直向與 640×288、667×375、800×360、844×390 橫向行動版模擬）上執行，未在實體手機上測試。程式只使用 Firefox、Safari、Edge 現行版本也支援的標準 API：Web Audio、Canvas 2D、Web Animations、CSS `aspect-ratio`、WebP，開場影片提供 WebM（VP9）與 MP4（H.264）兩種格式。不支援 Web Audio 的環境仍可正常遊玩，只是沒有聲音。
+自動化測試在 Chrome（桌面、320–390 px 直向與 640×288、667×375、800×360、844×390 橫向行動版模擬）上執行。使用者曾回報手機與 Safari 遊玩大致正常，v10.9.1 的音量與短橫屏修正仍待實機確認。程式只使用 Firefox、Safari、Edge 現行版本也支援的標準 API：Web Audio、Canvas 2D、Web Animations、CSS `aspect-ratio`、WebP，開場影片提供 WebM（VP9）與 MP4（H.264）兩種格式。不支援 Web Audio 的環境仍可正常遊玩，只是沒有聲音。
 
-### v10.9.0 待驗項目
+### v10.9.1 待驗項目
 
+- 在實機確認首次遊玩與舊版偏好的音量、切換音樂時的靜音，以及連續重擊的聽感。
 - 在 iPhone、iPad 的 Safari 與 Android 手機的 Chrome 實測橫直切換、瀏覽器工具列伸縮、顯示縮放與觸控，確認五個指令都能點選。
 - 在 macOS 與 iOS 的 Safari 檢查 WebP 動作包更新、慢速載入時的姿勢回退，以及開啟「減少動態」後的倒地首幀。
 - 在效能較低的實機測試不同擂台與角色配對，觀察多發招式和近身落空時的流暢度、遮擋與 MISS 提示。Chrome 模擬截圖未涵蓋所有配對和幀率。
