@@ -1,15 +1,10 @@
 /**
  * Beast Fighter — procedural audio engine.
  *
- * Every sound effect and all music are synthesised at runtime with the Web Audio API:
- * no audio files, no downloads, no licensing exposure. The module degrades to a silent
- * no-op when Web Audio is unavailable, when `?mute=1` is in the URL, or before the first
- * user gesture (browser autoplay policy).
- *
- * Signal graph
- *   voices ─┬─> sfxBus ───┐
- *           └─> reverbSend ─> convolver ─> wet ─┤
- *   music ──> musicBus ────────────────────────┼─> master ─> compressor ─> limiter ─> output (−1.5 dB) ─> destination
+ * Synth voices and decoded pilot samples share the same mixer.
+ * Each reverb return joins its own bus before the volume control.
+ * Music also passes through an independent track fade. Both buses feed
+ * master -> compressor -> limiter -> output (-1.5 dB) -> destination.
  *
  * Mixing note: small laptop/phone speakers reproduce little below ~300 Hz, so melodic and
  * bass parts are voiced with harmonics above that band; the kick is the only sub-heavy part.
@@ -57,16 +52,24 @@
     const sfxBus = ctx.createGain();
     const musicBus = ctx.createGain();
     sfxBus.connect(master);
-    musicBus.connect(master);
+    const musicFade = ctx.createGain();
+    musicBus.connect(musicFade);
+    musicFade.connect(master);
 
-    const reverb = ctx.createConvolver();
-    reverb.buffer = impulseResponse(ctx, 1.9, 2.6);
-    const reverbSend = ctx.createGain();
-    const reverbWet = ctx.createGain();
-    reverbWet.gain.value = 0.28;
-    reverbSend.connect(reverb);
-    reverb.connect(reverbWet);
-    reverbWet.connect(master);
+    // A shared return to master would still play at zero channel volume.
+    // Keep the original wet level at the old reference mix, sharing the IR.
+    const impulse = impulseResponse(ctx, 1.9, 2.6);
+    function reverbFor(bus, referenceGain) {
+      const reverb = ctx.createConvolver();
+      reverb.buffer = impulse;
+      const wet = ctx.createGain();
+      wet.gain.value = 0.28 / referenceGain;
+      reverb.connect(wet);
+      wet.connect(bus);
+      return reverb;
+    }
+    const musicReverb = reverbFor(musicBus, MUSIC_CALIBRATION * 0.6);
+    const sfxReverb = reverbFor(sfxBus, SFX_CALIBRATION * 0.85);
 
     const noiseBuffer = (() => {
       const len = ctx.sampleRate;
@@ -100,7 +103,7 @@
         const s = ctx.createGain();
         s.gain.value = send;
         node.connect(s);
-        s.connect(reverbSend);
+        s.connect(dest === musicBus ? musicReverb : sfxReverb);
       }
     }
 
@@ -526,7 +529,7 @@
       if (IMPACT[fx]) IMPACT[fx](t + 0.01, opts);
     }
 
-    return { ctx, master, sfxBus, musicBus, playSfx, playSkill, startTrack, scheduleUntil, seq, TRACKS, SFX_NAMES: Object.keys(SFX), CAST_NAMES: Object.keys(CAST) };
+    return { ctx, master, sfxBus, musicBus, musicFade, playSfx, playSkill, startTrack, scheduleUntil, seq, TRACKS, SFX_NAMES: Object.keys(SFX), CAST_NAMES: Object.keys(CAST) };
   }
 
   function impulseResponse(ctx, seconds, decay) {
@@ -542,8 +545,12 @@
   /* ================================================================ public facade */
 
   // Bus trims chosen from offline loudness checks (RMS above 300 Hz; see docs/AUDIO.md).
-  const MUSIC_TRIM = 3.6;
-  const SFX_TRIM = 5.2;
+  const MUSIC_CALIBRATION = 3.6;
+  const SFX_CALIBRATION = 5.2;
+  const MUSIC_TRIM = MUSIC_CALIBRATION * 0.8;
+  const SFX_TRIM = SFX_CALIBRATION * 1.1;
+  const defaults = root.BeastBrawl?.Settings?.DEFAULTS ??
+    { masterVolume: 0.5, musicVolume: 0.5, sfxVolume: 0.5, muted: false };
   const params = new URLSearchParams((root.location && root.location.search) || '');
   const forcedMute = params.get('mute') === '1';
 
@@ -583,13 +590,16 @@
     }).catch(() => {});
   }
 
-  function applyVolumes() {
-    if (!engine || !settings) return;
-    const t = engine.ctx.currentTime;
-    const on = settings.get('muted') ? 0 : 1;
-    engine.master.gain.setTargetAtTime(on * settings.get('masterVolume'), t, 0.03);
-    engine.musicBus.gain.setTargetAtTime(MUSIC_TRIM * settings.get('musicVolume'), t, 0.05);
-    engine.sfxBus.gain.setTargetAtTime(SFX_TRIM * settings.get('sfxVolume'), t, 0.03);
+  function applyVolumes(mixer, values, immediate = false) {
+    const t = mixer.ctx.currentTime;
+    function set(bus, gain, smoothing) {
+      // Never start at GainNode's default 1 when a saved slider is zero.
+      if (immediate) bus.gain.value = gain;
+      else bus.gain.setTargetAtTime(gain, t, smoothing);
+    }
+    set(mixer.master, values.muted ? 0 : values.masterVolume, 0.03);
+    set(mixer.musicBus, MUSIC_TRIM * values.musicVolume, 0.05);
+    set(mixer.sfxBus, SFX_TRIM * values.sfxVolume, 0.03);
   }
 
   function pump() {
@@ -605,7 +615,9 @@
     init(store) {
       settings = store;
       settings.subscribe((key) => {
-        if (['muted', 'masterVolume', 'musicVolume', 'sfxVolume'].includes(key)) applyVolumes();
+        if (engine && ['muted', 'masterVolume', 'musicVolume', 'sfxVolume'].includes(key)) {
+          applyVolumes(engine, settings.all());
+        }
         if (key === 'muted') syncSuspend();
       });
       if (root.document) root.document.addEventListener('visibilitychange', syncSuspend);
@@ -620,7 +632,7 @@
           // "ambient" category that silently mutes the whole game.
           try { if (root.navigator && root.navigator.audioSession) root.navigator.audioSession.type = 'playback'; } catch (e) { /* optional API */ }
           engine = createEngine(new AC({ latencyHint: 'interactive' }));
-          applyVolumes();
+          applyVolumes(engine, settings?.all() ?? defaults, true);
           timer = setInterval(pump, 30);
           pendingSamples.forEach(url => Audio.preloadSample(url));
           pendingSamples.clear();
@@ -640,11 +652,11 @@
       if (!Audio.ready) return;
       if (engine.seq.name === name && name !== 'victory') return;
       const t = engine.ctx.currentTime;
-      const g = engine.musicBus.gain;
+      const g = engine.musicFade.gain;
       g.cancelScheduledValues(t);
       g.setTargetAtTime(0, t, 0.06);
       engine.startTrack(name, t + 0.25);
-      g.setTargetAtTime(MUSIC_TRIM * (settings ? settings.get('musicVolume') : 0.6), t + 0.25, 0.04);
+      g.setTargetAtTime(1, t + 0.25, 0.04);
     },
 
     sfx(name, opts) {
@@ -691,7 +703,7 @@
         const level = ctx.createGain();
         const stereo = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
         source.buffer = buffer;
-        level.gain.value = gain / SFX_TRIM; // master WAVs have known loudness; don't apply synth calibration twice
+        level.gain.value = gain / SFX_CALIBRATION; // cancel synth calibration only, preserving the 1.1 mix factor
         source.connect(level);
         if (stereo) {
           stereo.pan.value = pan;
@@ -712,9 +724,7 @@
       if (!OAC) return Promise.reject(new Error('OfflineAudioContext unavailable'));
       const ctx = new OAC(2, Math.ceil(seconds * sampleRate), sampleRate);
       const eng = createEngine(ctx);
-      eng.musicBus.gain.value = MUSIC_TRIM * 0.6;
-      eng.sfxBus.gain.value = SFX_TRIM * 0.85;
-      eng.master.gain.value = 0.8;
+      applyVolumes(eng, defaults, true);
       script(eng, { MUSIC_TRIM, SFX_TRIM });
       return ctx.startRendering();
     },

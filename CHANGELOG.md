@@ -4,6 +4,24 @@
 
 ## [Unreleased]
 
+## [10.9.1] — 2026-12-27
+
+### Changed
+
+- 首次遊玩與重設時，主音量、音樂與音效均為 50%。保留已儲存的滑桿位置、零音量及靜音設定。
+- 相同滑桿位置下，主音量倍率不變，音樂增益調為原來的 0.8 倍，合成音效與預錄樣本調為 1.1 倍。
+
+### Fixed
+
+- 短橫屏的失衡與暴擊提示移到防守方外側，讓傷害數字、BREAK 或 CRIT 徽章和 STUN! 分開顯示。傷害結算與出招時序不變。
+- 音樂和音效的殘響各自跟隨滑桿。切歌淡入不再覆寫剛調整的音樂音量。
+
+### Testing
+
+- 新增 640×288 近身與多發招式的落空、命中回歸，以及四擂台、六對手、雙側的暴擊合併失衡檢查。
+- 新增音量偏好、切歌、靜音、MP3 樣本與離線混音峰值測試。
+- 使用者先前回報手機與 Safari 遊玩大致正常。此回報來自本次調整前，v10.9.1 仍待手機及 Safari 實測。
+
 ## [10.9.0] — 2026-12-26
 
 這次更新改善短橫屏操作和戰鬥演出。傷害結算、亂數順序與命中時點維持不變。
@@ -183,7 +201,8 @@ V10 把 V9 原型整理成可長期維護、可測試的商業級網頁遊戲。
 
 - 以 V9 Ultimate Overhaul Edition 作為 GitHub Pages 的網頁入口，所有程式都放在單一 `index.html`。
 
-[Unreleased]: https://github.com/xdxd-lab/beast_fighter/compare/v10.9.0...HEAD
+[Unreleased]: https://github.com/xdxd-lab/beast_fighter/compare/v10.9.1...HEAD
+[10.9.1]: https://github.com/xdxd-lab/beast_fighter/compare/v10.9.0...v10.9.1
 [10.9.0]: https://github.com/xdxd-lab/beast_fighter/compare/51b4ddd...v10.9.0
 [10.8.0]: https://github.com/xdxd-lab/beast_fighter/compare/v10.7.0...51b4ddd
 [10.7.0]: https://github.com/xdxd-lab/beast_fighter/compare/v10.6.0...v10.7.0
