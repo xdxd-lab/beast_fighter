@@ -3486,12 +3486,14 @@ kbd {
   .stage-banner small { margin-top: 10px; font-size: max(11px, .3em); }
   .frame-callout { top: 4%; padding: 3px 9px; font-size: 11px; }
   .fx-text, .fx-text.shield { font-size: 22px; }
-  .fx-text.crit { font-size: 28px; }
-  /* A delayed STUN and the rising BREAK badge otherwise cross the damage
-     number on short stages. Stack both in the defender's outer margin. */
-  .stage :is(.break-tag, .fx-text.stun)[data-side="0"] { left: 9%; }
-  .stage :is(.break-tag, .fx-text.stun)[data-side="1"] { left: 91%; }
-  .stage .break-tag {
+  .fx-text.crit { font-size: min(22px, 4.7cqw); }
+  /* Leave room for the full critical damage string next to the rising
+     CRIT/BREAK badge and delayed STUN in the defender's outer margin. */
+  .stage .fx-text.crit:not(.stun)[data-side="0"] { left: 28%; }
+  .stage .fx-text.crit:not(.stun)[data-side="1"] { left: 72%; }
+  .stage :is(.damage-tag, .fx-text.stun)[data-side="0"] { left: 9%; }
+  .stage :is(.damage-tag, .fx-text.stun)[data-side="1"] { left: 91%; }
+  .stage .damage-tag {
     translate: -50% 0;
     padding: 3px 5px;
     font-size: min(11px, 2.7cqw);

@@ -520,7 +520,8 @@
       el.style.background = `radial-gradient(circle, ${color} 0, rgba(255,255,255,.18) 36%, transparent 72%)`;
     }, 460);
     if (label) {
-      spawnTransient(label === 'BREAK' ? 'combo-tag break-tag' : 'combo-tag', (el) => {
+      const damageTag = label === 'BREAK' || label === 'CRIT';
+      spawnTransient(damageTag ? 'combo-tag damage-tag' : 'combo-tag', (el) => {
         el.textContent = label;
         el.dataset.side = side;
         el.style.top = '30%';
